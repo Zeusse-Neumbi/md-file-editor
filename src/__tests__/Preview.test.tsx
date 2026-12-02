@@ -1,17 +1,13 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, act } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Preview } from "../components/Preview";
 
 const mockState = { currentContent: "# Hello Preview" };
 
 vi.mock("../stores/useEditorStore", () => ({
-  useEditorStore: vi.fn(
-    (selector?: (s: Record<string, unknown>) => unknown) => {
-      return selector
-        ? selector(mockState as unknown as Record<string, unknown>)
-        : mockState;
-    }
-  ),
+  useEditorStore: vi.fn((selector?: (s: Record<string, unknown>) => unknown) => {
+    return selector ? selector(mockState as unknown as Record<string, unknown>) : mockState;
+  }),
 }));
 
 describe("Preview", () => {

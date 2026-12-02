@@ -65,6 +65,7 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
       });
     } catch (err) {
       const message = typeof err === "string" ? err : "Failed to open file";
+      if (import.meta.env.DEV) console.error("[ipc] openFile failed", err);
       get().showToast(message, "error");
     }
   },
@@ -83,6 +84,7 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
       });
     } catch (err) {
       const message = typeof err === "string" ? err : "Failed to save file";
+      if (import.meta.env.DEV) console.error("[ipc] saveFile failed", err);
       set({ saveStatus: "error" });
       get().showToast(message, "error");
     }
@@ -100,6 +102,7 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
       });
     } catch (err) {
       const message = typeof err === "string" ? err : "Failed to open directory";
+      if (import.meta.env.DEV) console.error("[ipc] openDirectory failed", err);
       set({ isLoadingFileTree: false });
       get().showToast(message, "error");
     }

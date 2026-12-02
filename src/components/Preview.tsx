@@ -1,6 +1,6 @@
-import { useRef, useState, useEffect, useCallback } from "react";
-import { useEditorStore } from "../stores/useEditorStore";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { renderMarkdown } from "../lib/markdown";
+import { useEditorStore } from "../stores/useEditorStore";
 import "../styles/preview.css";
 
 export function Preview() {
@@ -32,6 +32,8 @@ export function Preview() {
     <div className="flex-1 h-full overflow-y-auto bg-white">
       <div
         className="md-preview"
+        data-testid="markdown-preview"
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: renderedHtml is sanitized by renderMarkdown (DOMPurify).
         dangerouslySetInnerHTML={{ __html: renderedHtml }}
       />
     </div>

@@ -1,13 +1,17 @@
-import { useEffect, useCallback, useRef } from "react";
 import { isTauri } from "@tauri-apps/api/core";
-import { SplitPane } from "./SplitPane";
+import { useCallback, useEffect } from "react";
+import { useAutosave } from "../hooks/useAutosave";
+import { useStartupTarget } from "../hooks/useStartupTarget";
+import { pickFile, pickFolder } from "../lib/filePicker";
+import { getPathKind } from "../lib/ipc";
+import { handleGlobalShortcut } from "../lib/shortcuts";
+import { useEditorStore } from "../stores/useEditorStore";
 import { Editor } from "./Editor";
 import { Preview } from "./Preview";
 import { Sidebar } from "./Sidebar";
+import { SplitPane } from "./SplitPane";
 import { TitleBar } from "./TitleBar";
 import { Toast } from "./Toast";
-import { useEditorStore } from "../stores/useEditorStore";
-import { pickFile, pickFolder } from "../lib/filePicker";
 
 export function App() {
   const workspacePath = useEditorStore((s) => s.workspacePath);
@@ -18,29 +22,18 @@ export function App() {
   const saveFile = useEditorStore((s) => s.saveFile);
   const isAutosaveEnabled = useEditorStore((s) => s.isAutosaveEnabled);
 
-  const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // Autosave: when content changes and is modified, set a 1500ms debounce
   const isModified = useEditorStore((s) => s.isModified);
   const currentContent = useEditorStore((s) => s.currentContent);
 
-  useEffect(() => {
-    if (!isAutosaveEnabled || !isModified || !currentFilePath) return;
+  useAutosave({
+    content: currentContent,
+    filePath: currentFilePath,
+    isAutosaveEnabled,
+    isModified,
+    save: saveFile,
+  });
 
-    if (autosaveTimer.current) {
-      clearTimeout(autosaveTimer.current);
-    }
-
-    autosaveTimer.current = setTimeout(() => {
-      saveFile();
-    }, 1500);
-
-    return () => {
-      if (autosaveTimer.current) {
-        clearTimeout(autosaveTimer.current);
-      }
-    };
-  }, [currentContent, isModified, isAutosaveEnabled, currentFilePath, saveFile]);
+  useStartupTarget({ openDirectory, openFile });
 
   // Drag and drop handler
   const handleDragOver = useCallback((e: React.DragEvent) => {
@@ -56,38 +49,32 @@ export function App() {
       const files = Array.from(e.dataTransfer.files);
       if (files.length === 0) return;
 
-      const first = files[0];
-      if (first.name.endsWith(".md")) {
-        const path = (first as any).path;
+      const first = files[0] as File & { path?: string };
+      if (/\.(md|markdown)$/i.test(first.name)) {
+        const path = first.path;
         if (path) {
           await openFile(path);
         }
       }
     },
-    [openFile]
+    [openFile],
   );
 
   // Keyboard shortcuts for the same actions exposed in the title bar.
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      const modifier = event.ctrlKey || event.metaKey;
-      if (!modifier) return;
-
-      const key = event.key.toLowerCase();
-      if (key === "o") {
-        event.preventDefault();
-        if (event.shiftKey) {
-          void pickFolder();
-        } else {
+      handleGlobalShortcut(event, {
+        pickFile: () => {
           void pickFile();
-        }
-      }
-
-      if (key === "b" && !event.shiftKey) {
-        event.preventDefault();
-        const state = useEditorStore.getState();
-        state.setSidebarOpen(!state.isSidebarOpen);
-      }
+        },
+        pickFolder: () => {
+          void pickFolder();
+        },
+        toggleSidebar: () => {
+          const state = useEditorStore.getState();
+          state.setSidebarOpen(!state.isSidebarOpen);
+        },
+      });
     }
 
     window.addEventListener("keydown", handleKeyDown);
@@ -102,16 +89,16 @@ export function App() {
 
     async function setup() {
       const { listen } = await import("@tauri-apps/api/event");
-      unlisten = await listen<{ paths: string[] }>("tauri://drag-drop", (event) => {
+      unlisten = await listen<{ paths: string[] }>("tauri://drag-drop", async (event) => {
         const paths = event.payload.paths;
         if (paths.length === 0) return;
 
         const first = paths[0];
-        const isDir = !first.includes(".");
-        if (isDir) {
-          openDirectory(first);
-        } else if (first.endsWith(".md")) {
-          openFile(first);
+        const kind = await getPathKind(first).catch(() => "missing" as const);
+        if (kind === "directory") {
+          await openDirectory(first);
+        } else if (kind === "file" && /\.(md|markdown)$/i.test(first)) {
+          await openFile(first);
         }
       });
     }
@@ -141,7 +128,7 @@ export function App() {
             {
               title: "Unsaved Changes",
               kind: "warning",
-            }
+            },
           );
           if (answer) {
             await state.saveFile();
@@ -155,21 +142,14 @@ export function App() {
   }, []);
 
   return (
-    <div
-      className="h-screen flex flex-col"
-      onDragOver={handleDragOver}
-      onDrop={handleDrop}
-    >
+    // biome-ignore lint/a11y/noStaticElementInteractions: this is the window-level drop target for files.
+    <div className="h-screen flex flex-col" onDragOver={handleDragOver} onDrop={handleDrop}>
       <TitleBar />
 
       <div className="flex-1 flex overflow-hidden">
         {workspacePath && isSidebarOpen && <Sidebar />}
 
-        <SplitPane
-          left={<Editor />}
-          right={<Preview />}
-          defaultLeftSize={55}
-        />
+        <SplitPane left={<Editor />} right={<Preview />} defaultLeftSize={55} />
       </div>
 
       <Toast />

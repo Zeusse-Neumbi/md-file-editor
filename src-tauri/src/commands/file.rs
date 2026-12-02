@@ -1,6 +1,41 @@
-use crate::models::{FileEntry, FileState};
+use crate::models::{FileEntry, FileState, PathKind};
 use std::fs;
 use std::path::Path;
+
+fn is_markdown_path(path: &Path) -> bool {
+    path.extension()
+        .and_then(|extension| extension.to_str())
+        .is_some_and(|extension| {
+            matches!(extension.to_ascii_lowercase().as_str(), "md" | "markdown")
+        })
+}
+
+fn validate_markdown_path(path: &Path) -> Result<(), String> {
+    if is_markdown_path(path) {
+        Ok(())
+    } else {
+        Err(format!("Not a Markdown file: {}", path.display()))
+    }
+}
+
+fn validate_save_target(path: &Path) -> Result<(), String> {
+    validate_markdown_path(path)?;
+
+    if path.is_dir() {
+        return Err(format!("Not a file: {}", path.display()));
+    }
+
+    let parent = path
+        .parent()
+        .filter(|parent| parent.is_dir())
+        .ok_or_else(|| format!("Directory not found: {}", path.display()))?;
+
+    if parent.as_os_str().is_empty() {
+        return Err(format!("Invalid path: {}", path.display()));
+    }
+
+    Ok(())
+}
 
 #[tauri::command]
 pub fn open_file(path: String) -> Result<FileState, String> {
@@ -11,6 +46,7 @@ pub fn open_file(path: String) -> Result<FileState, String> {
     if !p.is_file() {
         return Err(format!("Not a file: {}", path));
     }
+    validate_markdown_path(p)?;
     let metadata = fs::metadata(p).map_err(|e| e.to_string())?;
     if metadata.len() > 5 * 1024 * 1024 {
         return Err("File too large (>5MB)".to_string());
@@ -31,7 +67,21 @@ pub fn open_file(path: String) -> Result<FileState, String> {
 
 #[tauri::command]
 pub fn save_file(path: String, content: String) -> Result<(), String> {
-    fs::write(&path, &content).map_err(|e| e.to_string())
+    let p = Path::new(&path);
+    validate_save_target(p)?;
+    fs::write(p, &content).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn get_path_kind(path: String) -> PathKind {
+    let p = Path::new(&path);
+    if p.is_dir() {
+        PathKind::Directory
+    } else if p.is_file() {
+        PathKind::File
+    } else {
+        PathKind::Missing
+    }
 }
 
 #[tauri::command]
@@ -45,9 +95,10 @@ pub fn open_directory(path: String) -> Result<Vec<FileEntry>, String> {
         let entry = entry.map_err(|e| e.to_string())?;
         let file_type = entry.file_type().map_err(|e| e.to_string())?;
         let name = entry.file_name().to_string_lossy().to_string();
-        let path = entry.path().to_string_lossy().to_string();
+        let entry_path = entry.path();
+        let path = entry_path.to_string_lossy().to_string();
         let is_dir = file_type.is_dir();
-        let is_markdown = !is_dir && name.ends_with(".md");
+        let is_markdown = !is_dir && is_markdown_path(&entry_path);
         entries.push(FileEntry {
             name,
             path,
@@ -134,6 +185,23 @@ mod tests {
     }
 
     #[test]
+    fn test_open_file_rejects_non_markdown() {
+        let dir = TempDir::new().unwrap();
+        let path = create_temp_file(&dir, "notes.txt", "plain text");
+        let result = open_file(path);
+        assert!(result.is_err());
+        assert!(result.unwrap_err().contains("Not a Markdown file"));
+    }
+
+    #[test]
+    fn test_open_file_accepts_uppercase_extension() {
+        let dir = TempDir::new().unwrap();
+        let path = create_temp_file(&dir, "README.MD", "# Upper");
+        let result = open_file(path).unwrap();
+        assert_eq!(result.content, "# Upper");
+    }
+
+    #[test]
     fn test_open_file_directory_error() {
         let dir = TempDir::new().unwrap();
         let result = open_file(dir.path().to_string_lossy().to_string());
@@ -167,10 +235,68 @@ mod tests {
     }
 
     #[test]
+    fn test_save_file_rejects_non_markdown() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("notes.txt");
+        let result = save_file(path.to_string_lossy().to_string(), "content".to_string());
+        assert!(result.is_err());
+        assert!(result.unwrap_err().contains("Not a Markdown file"));
+        assert!(!path.exists());
+    }
+
+    #[test]
+    fn test_save_file_missing_parent() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("missing").join("note.md");
+        let result = save_file(path.to_string_lossy().to_string(), "content".to_string());
+        assert!(result.is_err());
+        assert!(result.unwrap_err().contains("Directory not found"));
+    }
+
+    #[test]
+    fn test_save_file_rejects_directory_target() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("folder.md");
+        fs::create_dir(&path).unwrap();
+        let result = save_file(path.to_string_lossy().to_string(), "content".to_string());
+        assert!(result.is_err());
+        assert!(result.unwrap_err().contains("Not a file"));
+    }
+
+    #[test]
+    fn test_get_path_kind() {
+        let dir = TempDir::new().unwrap();
+        let file = create_temp_file(&dir, "note.md", "hello");
+
+        assert_eq!(get_path_kind(file), PathKind::File);
+        assert_eq!(
+            get_path_kind(dir.path().to_string_lossy().to_string()),
+            PathKind::Directory
+        );
+        assert_eq!(
+            get_path_kind("/definitely/not/here".to_string()),
+            PathKind::Missing
+        );
+    }
+
+    #[test]
+    fn test_path_kind_serializes_lowercase() {
+        assert_eq!(serde_json::to_string(&PathKind::File).unwrap(), "\"file\"");
+        assert_eq!(
+            serde_json::to_string(&PathKind::Directory).unwrap(),
+            "\"directory\""
+        );
+        assert_eq!(
+            serde_json::to_string(&PathKind::Missing).unwrap(),
+            "\"missing\""
+        );
+    }
+
+    #[test]
     fn test_open_directory_success() {
         let dir = TempDir::new().unwrap();
         fs::write(dir.path().join("a.md"), "").unwrap();
-        fs::write(dir.path().join("b.md"), "").unwrap();
+        fs::write(dir.path().join("b.markdown"), "").unwrap();
         fs::create_dir(dir.path().join("subdir")).unwrap();
         fs::write(dir.path().join("subdir").join("c.md"), "").unwrap();
 
@@ -183,6 +309,9 @@ mod tests {
         assert_eq!(entries[0].name, "subdir");
         assert!(!entries[1].is_dir);
         assert_eq!(entries[1].name, "a.md");
+        assert!(entries[1].is_markdown);
+        assert_eq!(entries[2].name, "b.markdown");
+        assert!(entries[2].is_markdown);
     }
 
     #[test]

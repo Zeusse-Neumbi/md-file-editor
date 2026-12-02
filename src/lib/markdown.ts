@@ -1,7 +1,7 @@
+import DOMPurify from "dompurify";
+import hljs from "highlight.js";
 import { marked } from "marked";
 import { markedHighlight } from "marked-highlight";
-import hljs from "highlight.js";
-import DOMPurify from "dompurify";
 
 marked.use(
   markedHighlight({
@@ -14,19 +14,54 @@ marked.use(
         return code;
       }
     },
-  })
+  }),
 );
 
 const ALLOWED_TAGS = [
-  "p", "br", "strong", "em", "a", "ul", "ol", "li",
-  "h1", "h2", "h3", "h4", "h5", "h6", "code", "pre",
-  "blockquote", "hr", "table", "thead", "tbody", "tr",
-  "th", "td", "img", "input", "del", "ins", "sup", "sub",
+  "p",
+  "br",
+  "strong",
+  "em",
+  "a",
+  "ul",
+  "ol",
+  "li",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "code",
+  "pre",
+  "blockquote",
+  "hr",
+  "table",
+  "thead",
+  "tbody",
+  "tr",
+  "th",
+  "td",
+  "img",
+  "input",
+  "del",
+  "ins",
+  "sup",
+  "sub",
 ];
 
 const ALLOWED_ATTR = [
-  "href", "src", "alt", "title", "width", "height",
-  "class", "target", "rel", "checked", "type",
+  "href",
+  "src",
+  "alt",
+  "title",
+  "width",
+  "height",
+  "class",
+  "target",
+  "rel",
+  "checked",
+  "type",
 ];
 
 export function renderMarkdown(source: string): string {

@@ -47,7 +47,7 @@ users can build from source with the steps below.
 
 ### Prerequisites
 
-- Node.js 20+ and npm
+- Node.js 22+ and npm
 - Rust toolchain via [rustup](https://rustup.rs/)
 - Linux system dependencies:
 
@@ -130,12 +130,13 @@ with `marked`, sanitized with DOMPurify, and highlighted with `highlight.js`.
 | State | Zustand 5 |
 | Styling | Tailwind CSS 4 |
 | Layout | react-resizable-panels |
-| Tests | Vitest + Rust `#[test]` |
+| Tests | Vitest + WebdriverIO + Rust `#[test]` |
 
 ## Project structure
 
 ```text
 md-file-editor/
+├── AGENTS.md             # Map for coding agents
 ├── src/                  # React frontend
 │   ├── components/       # Editor, Preview, Sidebar, TitleBar, Toast
 │   ├── lib/              # IPC wrappers, Markdown, file picker
@@ -143,21 +144,38 @@ md-file-editor/
 │   └── __tests__/        # Vitest suite
 ├── src-tauri/            # Rust backend and Tauri configuration
 │   └── src/commands/     # File and app commands
-├── docs/                 # Screenshots and design notes
+├── docs/                 # Architecture, product, testing, security
+├── scripts/              # Contract and version checks
+├── test/                 # E2E suite and workspace fixtures
 └── .github/workflows/    # CI and release automation
 ```
 
 ## Testing
 
 ```bash
-npm test                  # 37 frontend tests
+npm run verify            # frontend + Rust checks
+npm test                  # frontend tests only
+npm run test:e2e          # browser-mode E2E
 npm run typecheck         # TypeScript, no emit
-cd src-tauri && cargo test # 15 Rust tests
+cd src-tauri && cargo test # Rust tests
 ```
 
 The suite covers Markdown rendering and sanitization, store actions, editor
 mounting, preview updates, and the sidebar. CI also runs `cargo fmt --check`,
-`cargo clippy -- -D warnings`, and a production frontend build.
+`cargo clippy -- -D warnings`, a browser-mode E2E smoke test, and a production
+frontend build.
+
+### Working with AI agents
+
+The repository is set up for agent-assisted development. Start with
+[AGENTS.md](AGENTS.md); it maps the commands, invariants, and deeper docs.
+`npm run dev:agent` starts the desktop app with the development-only MCP bridge,
+so an agent can take screenshots, inspect the DOM, and read console/IPC logs.
+Pass `MD_EDITOR_OPEN_PATH=$PWD/test/fixtures/workspace` to launch into a known
+workspace without driving a native dialog.
+
+See [docs/TESTING.md](docs/TESTING.md) for the browser E2E and MCP workflows, and
+[docs/SECURITY_MODEL.md](docs/SECURITY_MODEL.md) for the trust boundaries.
 
 ## Design notes
 

@@ -8,6 +8,7 @@
     "dialog:allow-open",
     "dialog:allow-save",
     "dialog:allow-ask",
+    "mcp-bridge:default",
     "fs:default",
     {
       "identifier": "fs:scope",

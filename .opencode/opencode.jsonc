@@ -1,0 +1,37 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "context7": {
+        "type": "remote",
+        "url": "https://mcp.context7.com/mcp"
+      },
+      "tauri": {
+        "type": "local",
+        "command": ["npx", "-y", "@hypothesi/tauri-mcp-server@0.13.2"],
+        "timeout": {
+          "startup": 60000
+        }
+      }
+    }
+  },
+  "formatter": {
+    "biome": {},
+    "rustfmt": {}
+  },
+  "permissions": [
+    { "action": "shell", "resource": "*", "effect": "allow" },
+    { "action": "shell", "resource": "sudo *", "effect": "deny" },
+    { "action": "shell", "resource": "rm -rf *", "effect": "deny" },
+    { "action": "shell", "resource": "git reset --hard *", "effect": "deny" },
+    { "action": "shell", "resource": "git clean -fd *", "effect": "deny" },
+    { "action": "shell", "resource": "git push *", "effect": "deny" },
+    { "action": "shell", "resource": "npm publish *", "effect": "deny" },
+    { "action": "shell", "resource": "cargo publish *", "effect": "deny" },
+    { "action": "edit", "resource": "package-lock.json", "effect": "deny" },
+    { "action": "edit", "resource": "src-tauri/Cargo.lock", "effect": "deny" },
+    { "action": "read", "resource": "*.env", "effect": "deny" },
+    { "action": "read", "resource": "*.env.*", "effect": "deny" },
+    { "action": "read", "resource": "*.env.example", "effect": "allow" }
+  ]
+}

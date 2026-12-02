@@ -19,3 +19,6 @@ MD Editor is a local desktop application. Relevant reports include unsafe
 Markdown rendering, path traversal in file operations, and unintended command
 execution. Reports about the security of third-party dependencies are welcome
 but should also be sent upstream.
+
+See [docs/SECURITY_MODEL.md](docs/SECURITY_MODEL.md) for the trust boundaries
+and the development-only MCP bridge.

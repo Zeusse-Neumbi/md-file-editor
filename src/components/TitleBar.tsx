@@ -1,5 +1,6 @@
-import { useEditorStore } from "../stores/useEditorStore";
 import { pickFile, pickFolder } from "../lib/filePicker";
+import { formatDisplayPath } from "../lib/pathDisplay";
+import { useEditorStore } from "../stores/useEditorStore";
 
 const statusColorMap: Record<string, string> = {
   saved: "bg-status-saved",
@@ -20,16 +21,13 @@ export function TitleBar() {
   const workspacePath = useEditorStore((s) => s.workspacePath);
   const saveStatus = useEditorStore((s) => s.saveStatus);
 
-  const displayPath = (() => {
-    if (!currentFilePath) return "No file open";
-    if (workspacePath && currentFilePath.startsWith(workspacePath)) {
-      return ". " + currentFilePath.slice(workspacePath.length);
-    }
-    return currentFilePath;
-  })();
+  const displayPath = formatDisplayPath(currentFilePath, workspacePath);
 
   return (
-    <div className="h-10 bg-titlebar-bg border-b border-border flex items-center px-3 gap-3 select-none shrink-0">
+    <div
+      className="h-10 bg-titlebar-bg border-b border-border flex items-center px-3 gap-3 select-none shrink-0"
+      data-testid="titlebar"
+    >
       <div className="flex items-center gap-2 shrink-0">
         <button
           type="button"
@@ -53,13 +51,15 @@ export function TitleBar() {
       <div className="text-sm text-gray-300 truncate flex-1">{displayPath}</div>
 
       {/* Save status indicator */}
-      <div className="flex items-center gap-1.5 shrink-0" title={statusLabelMap[saveStatus]}>
-        <span
-          className={`w-2 h-2 rounded-full ${statusColorMap[saveStatus]}`}
-        />
-        <span className="text-xs text-gray-500 hidden sm:inline">
-          {statusLabelMap[saveStatus]}
-        </span>
+      <div
+        aria-live="polite"
+        className="flex items-center gap-1.5 shrink-0"
+        data-testid="save-status"
+        role="status"
+        title={statusLabelMap[saveStatus]}
+      >
+        <span className={`w-2 h-2 rounded-full ${statusColorMap[saveStatus]}`} />
+        <span className="text-xs text-gray-500 hidden sm:inline">{statusLabelMap[saveStatus]}</span>
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import { renderMarkdown } from "../lib/markdown";
 
 describe("renderMarkdown", () => {
@@ -98,7 +98,7 @@ describe("renderMarkdown", () => {
   it("renders task lists", () => {
     const md = "- [x] done\n- [ ] todo";
     const result = renderMarkdown(md);
-    expect(result).toContain('checked');
+    expect(result).toContain("checked");
     expect(result).toContain("done");
     expect(result).toContain("todo");
   });

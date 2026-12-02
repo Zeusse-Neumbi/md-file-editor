@@ -1,9 +1,9 @@
-import { useEffect, useRef, useCallback } from "react";
-import { EditorView, keymap, placeholder } from "@codemirror/view";
-import { EditorState } from "@codemirror/state";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
+import { EditorState } from "@codemirror/state";
 import { oneDark } from "@codemirror/theme-one-dark";
+import { EditorView, keymap, placeholder } from "@codemirror/view";
+import { useCallback, useEffect, useRef } from "react";
 import { useEditorStore } from "../stores/useEditorStore";
 
 export function Editor() {
@@ -17,6 +17,7 @@ export function Editor() {
     saveFile();
   }, [saveFile]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: CodeMirror is initialized once; external content is synced by the effect below.
   useEffect(() => {
     if (!editorRef.current) return;
 
@@ -63,8 +64,6 @@ export function Editor() {
       view.destroy();
       viewRef.current = null;
     };
-    // Only initialize once
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Sync external content changes to CodeMirror (e.g., file open)
@@ -84,7 +83,7 @@ export function Editor() {
   }, [currentContent]);
 
   return (
-    <div className="flex-1 h-full overflow-hidden">
+    <div className="flex-1 h-full overflow-hidden" data-testid="markdown-editor">
       <div ref={editorRef} className="h-full" />
     </div>
   );

@@ -14,3 +14,11 @@ pub struct FileState {
     pub content: String,
     pub is_modified: bool,
 }
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PathKind {
+    File,
+    Directory,
+    Missing,
+}
