@@ -38,6 +38,9 @@ export const config = {
   },
   reporters: ["spec"],
   logLevel: "error",
+  // Browser mode drives headless Chrome; Xvfb's xvfb-run wrapper breaks the
+  // worker IPC channel on Ubuntu 26.04 (webdriverio/webdriverio#15685).
+  autoXvfb: false,
   waitforTimeout: 10_000,
   tsConfigPath: join(CONFIG_DIR, "tsconfig.json"),
   afterTest: async (
