@@ -22,6 +22,28 @@ updates:
         update-types:
           - minor
           - patch
+    ignore:
+      # WebdriverIO 10 is incompatible with the stable @wdio/tauri-service
+      # (peer dependency: webdriverio ^9). Revisit when the service supports 10.
+      - dependency-name: webdriverio
+        versions:
+          - "10.x"
+      - dependency-name: "@wdio/cli"
+        versions:
+          - "10.x"
+      - dependency-name: "@wdio/local-runner"
+        versions:
+          - "10.x"
+      - dependency-name: "@wdio/mocha-framework"
+        versions:
+          - "10.x"
+      - dependency-name: "@wdio/spec-reporter"
+        versions:
+          - "10.x"
+      # The project targets Node 24 LTS; @types/node 26 is intentionally deferred.
+      - dependency-name: "@types/node"
+        versions:
+          - "26.x"
 
   - package-ecosystem: cargo
     directory: /src-tauri
