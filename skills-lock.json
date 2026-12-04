@@ -1,0 +1,85 @@
+{
+  "skills": {
+    "idiomatic-rust": {
+      "commit": "3401e9684565e101c8da6c196f66c01160f77c9a",
+      "computedHash": "925bfaf3dc94ffca725da3d6b3a2caff5445d73cee58a24903d8014c739e1ad1",
+      "installMode": "copy",
+      "skillPath": "skills/rust/idiomatic-rust/SKILL.md",
+      "source": "rewrite-rs/skills",
+      "sourceType": "github"
+    },
+    "ownership-not-clone": {
+      "commit": "3401e9684565e101c8da6c196f66c01160f77c9a",
+      "computedHash": "046a60b264f1f334cec40c99965800993a1e39aae5bb687ea4127142d78a02ec",
+      "installMode": "copy",
+      "skillPath": "skills/rust/ownership-not-clone/SKILL.md",
+      "source": "rewrite-rs/skills",
+      "sourceType": "github"
+    },
+    "rust-api-design": {
+      "commit": "3401e9684565e101c8da6c196f66c01160f77c9a",
+      "computedHash": "aa2382ef2daa6b2a3928ee49943ae25dcdb37454b06a2d9126f1d14a684772d1",
+      "installMode": "copy",
+      "skillPath": "skills/rust/rust-api-design/SKILL.md",
+      "source": "rewrite-rs/skills",
+      "sourceType": "github"
+    },
+    "rust-code-review": {
+      "commit": "3401e9684565e101c8da6c196f66c01160f77c9a",
+      "computedHash": "68c1a7e20f8f65b536d163163654703a2e4753b2fe0d2f6005ccf344ad2b7a77",
+      "installMode": "copy",
+      "skillPath": "skills/workflow/rust-code-review/SKILL.md",
+      "source": "rewrite-rs/skills",
+      "sourceType": "github"
+    },
+    "rust-errors": {
+      "commit": "3401e9684565e101c8da6c196f66c01160f77c9a",
+      "computedHash": "9786ef5224ffba5c7c843d30ee2b46a34fb9a677f1f01d5ff87eaa0d9f49ebee",
+      "installMode": "copy",
+      "skillPath": "skills/rust/rust-errors/SKILL.md",
+      "source": "rewrite-rs/skills",
+      "sourceType": "github"
+    },
+    "rust-serde": {
+      "commit": "3401e9684565e101c8da6c196f66c01160f77c9a",
+      "computedHash": "9a164bb3120a9534c0a2c369671198df8315e92b62c79bdbdaa9a3d8573d2557",
+      "installMode": "copy",
+      "skillPath": "skills/misc/rust-serde/SKILL.md",
+      "source": "rewrite-rs/skills",
+      "sourceType": "github"
+    },
+    "rust-skills-map": {
+      "commit": "3401e9684565e101c8da6c196f66c01160f77c9a",
+      "computedHash": "8734963fbabbc5870db241c44fa76c79a64ab706fd28001e0c195572b4d9c50d",
+      "installMode": "copy",
+      "skillPath": "skills/workflow/rust-skills-map/SKILL.md",
+      "source": "rewrite-rs/skills",
+      "sourceType": "github"
+    },
+    "rust-supply-chain": {
+      "commit": "3401e9684565e101c8da6c196f66c01160f77c9a",
+      "computedHash": "abf2eb302ac0f6e1c391d67c149ac901fd8c01791b7cf7fa66bcb650b03baf50",
+      "installMode": "copy",
+      "skillPath": "skills/misc/rust-supply-chain/SKILL.md",
+      "source": "rewrite-rs/skills",
+      "sourceType": "github"
+    },
+    "rust-testing": {
+      "commit": "3401e9684565e101c8da6c196f66c01160f77c9a",
+      "computedHash": "d8df559e0897d974edf63ac9868d843df5a282d999a271f62edb8068d8fffb0e",
+      "installMode": "copy",
+      "skillPath": "skills/workflow/rust-testing/SKILL.md",
+      "source": "rewrite-rs/skills",
+      "sourceType": "github"
+    },
+    "type-driven-design": {
+      "commit": "3401e9684565e101c8da6c196f66c01160f77c9a",
+      "computedHash": "2a3fed4dd8fd866d8887081b60fe61211cffcc27b7fdf95aaf3fb415fc062200",
+      "installMode": "copy",
+      "skillPath": "skills/rust/type-driven-design/SKILL.md",
+      "source": "rewrite-rs/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

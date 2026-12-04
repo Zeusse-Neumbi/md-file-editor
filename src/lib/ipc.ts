@@ -13,6 +13,13 @@ export interface FileState {
   is_modified: boolean;
 }
 
+export interface StartupTarget {
+  path: string;
+  is_dir: boolean;
+}
+
+export type PathKind = "file" | "directory" | "missing";
+
 export async function openFile(path: string): Promise<FileState> {
   return invoke<FileState>("open_file", { path });
 }
@@ -29,10 +36,18 @@ export async function checkFileStatus(path: string): Promise<[boolean, number]> 
   return invoke<[boolean, number]>("check_file_status", { path });
 }
 
+export async function getPathKind(path: string): Promise<PathKind> {
+  return invoke<PathKind>("get_path_kind", { path });
+}
+
 export async function getAppVersion(): Promise<string> {
   return invoke<string>("get_app_version");
 }
 
 export async function getAppName(): Promise<string> {
   return invoke<string>("get_app_name");
+}
+
+export async function getDevStartupTarget(): Promise<StartupTarget | null> {
+  return invoke<StartupTarget | null>("get_dev_startup_target");
 }

@@ -1,22 +1,27 @@
-import { useEffect, useRef, useCallback } from "react";
-import { EditorView, keymap, placeholder } from "@codemirror/view";
-import { EditorState } from "@codemirror/state";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
+import type { Extension } from "@codemirror/state";
+import { EditorState } from "@codemirror/state";
 import { oneDark } from "@codemirror/theme-one-dark";
+import { EditorView, keymap, placeholder } from "@codemirror/view";
+import { useCallback, useEffect, useRef } from "react";
 import { useEditorStore } from "../stores/useEditorStore";
 
 export function Editor() {
   const editorRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
+  const extensionsRef = useRef<Extension[] | null>(null);
+  const lastFilePathRef = useRef<string | null>(useEditorStore.getState().currentFilePath);
+  const currentFilePath = useEditorStore((s) => s.currentFilePath);
   const currentContent = useEditorStore((s) => s.currentContent);
   const updateContent = useEditorStore((s) => s.updateContent);
   const saveFile = useEditorStore((s) => s.saveFile);
 
   const handleSave = useCallback(() => {
-    saveFile();
+    void saveFile();
   }, [saveFile]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: CodeMirror is initialized once; external content is handled by the effect below.
   useEffect(() => {
     if (!editorRef.current) return;
 
@@ -39,17 +44,21 @@ export function Editor() {
       ...historyKeymap,
     ]);
 
+    const extensions: Extension[] = [
+      markdown({ base: markdownLanguage }),
+      oneDark,
+      history(),
+      saveKeymap,
+      updateListener,
+      placeholder("Start writing Markdown..."),
+      EditorView.lineWrapping,
+    ];
+    extensionsRef.current = extensions;
+
     const state = EditorState.create({
-      doc: currentContent,
-      extensions: [
-        markdown({ base: markdownLanguage }),
-        oneDark,
-        history(),
-        saveKeymap,
-        updateListener,
-        placeholder("Start writing Markdown..."),
-        EditorView.lineWrapping,
-      ],
+      doc: useEditorStore.getState().currentContent,
+      selection: { anchor: 0 },
+      extensions,
     });
 
     const view = new EditorView({
@@ -63,28 +72,36 @@ export function Editor() {
       view.destroy();
       viewRef.current = null;
     };
-    // Only initialize once
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Sync external content changes to CodeMirror (e.g., file open)
+  // Sync external content to CodeMirror. Rebuilding the state (instead of
+  // dispatching a document replacement) clears undo history, so Ctrl+Z after a
+  // file switch cannot restore the previous file. It also resets the cursor.
   useEffect(() => {
     const view = viewRef.current;
-    if (!view) return;
-    const currentDoc = view.state.doc.toString();
-    if (currentContent !== currentDoc) {
-      view.dispatch({
-        changes: {
-          from: 0,
-          to: currentDoc.length,
-          insert: currentContent,
-        },
-      });
+    if (!view || !extensionsRef.current) return;
+
+    const pathChanged = lastFilePathRef.current !== currentFilePath;
+    const docChanged = currentContent !== view.state.doc.toString();
+    if (!pathChanged && !docChanged) return;
+
+    lastFilePathRef.current = currentFilePath;
+
+    view.setState(
+      EditorState.create({
+        doc: currentContent,
+        selection: { anchor: 0 },
+        extensions: extensionsRef.current,
+      }),
+    );
+
+    if (pathChanged) {
+      view.scrollDOM.scrollTop = 0;
     }
-  }, [currentContent]);
+  }, [currentFilePath, currentContent]);
 
   return (
-    <div className="flex-1 h-full overflow-hidden">
+    <div className="flex-1 h-full overflow-hidden" data-testid="markdown-editor">
       <div ref={editorRef} className="h-full" />
     </div>
   );

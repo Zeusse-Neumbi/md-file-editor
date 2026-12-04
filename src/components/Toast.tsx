@@ -15,11 +15,19 @@ export function Toast() {
 
   return (
     <div
-      className={`fixed bottom-4 right-4 px-4 py-2 rounded shadow-lg text-white text-sm cursor-pointer z-50 ${bgColorMap[type] || bgColorMap.info}`}
-      onClick={dismissToast}
+      className={`fixed bottom-4 right-4 flex items-center gap-3 px-4 py-2 rounded shadow-lg text-white text-sm z-50 ${bgColorMap[type] || bgColorMap.info}`}
+      data-testid="toast"
       role="alert"
     >
-      {message}
+      <span>{message}</span>
+      <button
+        type="button"
+        onClick={dismissToast}
+        aria-label="Dismiss notification"
+        className="text-white/70 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+      >
+        ×
+      </button>
     </div>
   );
 }
