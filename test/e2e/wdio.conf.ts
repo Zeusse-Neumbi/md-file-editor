@@ -1,12 +1,16 @@
 import { mkdirSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { browser } from "@wdio/globals";
 
-const SCREENSHOT_DIR = "test/e2e/screenshots";
+const CONFIG_DIR = dirname(fileURLToPath(import.meta.url));
+const SCREENSHOT_DIR = join(CONFIG_DIR, "screenshots");
+
 mkdirSync(SCREENSHOT_DIR, { recursive: true });
 
 export const config = {
   runner: "local",
-  specs: ["./*.e2e.ts"],
+  specs: [join(CONFIG_DIR, "*.e2e.ts")],
   maxInstances: 1,
   capabilities: [
     {
@@ -35,10 +39,21 @@ export const config = {
   reporters: ["spec"],
   logLevel: "error",
   waitforTimeout: 10_000,
-  tsConfigPath: "./tsconfig.json",
-  afterTest: async (test: { title: string }, _context: unknown, { error }: { error?: Error }) => {
-    if (!error) return;
-    const name = test.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
-    await browser.saveScreenshot(`${SCREENSHOT_DIR}/${name}.png`);
+  tsConfigPath: join(CONFIG_DIR, "tsconfig.json"),
+  afterTest: async (
+    test: { title: string; file?: string },
+    _context: unknown,
+    result: { error?: Error },
+  ) => {
+    if (!result.error) return;
+
+    const spec = test.file ? basename(test.file, ".e2e.ts") : "spec";
+    const name = `${spec}-${test.title}`.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
+
+    try {
+      await browser.saveScreenshot(join(SCREENSHOT_DIR, `${name}.png`));
+    } catch (error) {
+      console.error(`[e2e] could not save failure screenshot: ${String(error)}`);
+    }
   },
 };

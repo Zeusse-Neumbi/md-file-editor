@@ -72,7 +72,8 @@ Source layout:
 2. Write or update the lowest-level test first (Rust command test, store test, or component test).
 3. Make the smallest change that satisfies the behavior.
 4. Run a focused test, then `npm run verify`.
-5. For UI changes, drive the real app with the `tauri-ui-verify` skill and attach a screenshot.
+5. For UI changes, drive the real app with the Tauri MCP tools (see `docs/TESTING.md`) and
+   attach a screenshot.
 6. For anything touching IPC or security, run the `reviewer` subagent (`/review`).
 7. Report the exact commands run and their results. Never claim success without output.
 
@@ -98,6 +99,14 @@ Source layout:
   `npm run dev:agent`; the app process runs from `src-tauri`.
 - **`window.__MD_EDITOR__`** is exposed in development builds only. Use it from MCP
   `webview_execute_js` to inspect or set up state when clicking the UI is impractical.
+
+## Skills
+
+- **Never write or edit a skill in this repository.** Do not create `SKILL.md` files.
+- Skills come from trusted upstream sources and are recorded in `skills-lock.json`. The current
+  set is installed from `rewrite-rs/skills` (BSD-3-Clause) into `.agents/skills/`.
+- Add or update skills only with `npx skills add <source>` / `npx skills update`, after reviewing
+  the upstream `SKILL.md` and scripts. If no trusted skill fits, ask the user.
 
 ## Common pitfalls
 

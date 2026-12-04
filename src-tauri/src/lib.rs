@@ -5,7 +5,8 @@ mod models;
 pub fn run() {
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_fs::init());
+        .plugin(tauri_plugin_opener::init())
+        .manage(commands::AppState::default());
 
     // Development-only: lets coding agents inspect and drive the running app.
     // Never register this bridge in a release build.

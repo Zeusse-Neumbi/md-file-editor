@@ -10,14 +10,20 @@ Releases are built by `.github/workflows/release.yml` when a `v*` tag is pushed.
    - `src-tauri/tauri.conf.json`
    - `src-tauri/Cargo.toml`
 3. Run `npm install` or `cargo check` so `Cargo.lock` reflects the version.
-4. Run `npm run verify`.
+4. Run `npm run verify` and `npm run test:e2e`.
 5. Update `CHANGELOG.md` if one exists, or write release notes from `git log`.
 6. Commit the version bump.
 
 ```bash
 npm run check:versions
 npm run verify
+npm run test:e2e
 ```
+
+The release workflow runs a `Verify release` preflight before building any platform artifact. It
+checks that the tag matches the version, then runs the frontend suite, production build, browser
+E2E, production dependency audit, Rust fmt/clippy/tests, and `cargo audit`. All Actions are pinned
+to full commit SHAs. Do not publish a tag if the preflight is red.
 
 ## Tag and release
 
@@ -28,6 +34,8 @@ git push origin v0.2.0
 
 The release workflow builds Linux, macOS, and Windows artifacts and publishes them to the GitHub
 release. Linux packages are unsigned. macOS and Windows builds are unsigned development builds.
+CodeQL, dependency review, and Dependabot run independently; a security alert does not block a
+release, but review open alerts before tagging.
 
 ## After tagging
 

@@ -8,9 +8,11 @@ The repo uses a layered test strategy. Prefer the lowest layer that can prove th
 | Store and pure logic | Vitest | `npm test` | State transitions, errors, helpers |
 | Components | Vitest + Testing Library | `npm test` | Rendering and interaction |
 | Browser E2E | WebdriverIO Tauri browser mode | `npm run test:e2e` | Full renderer flow with mocked IPC |
-| Desktop verification | Tauri MCP | manual / agent skill | Real webview, screenshots, console, IPC |
+| Desktop verification | Tauri MCP | manual / agent workflow | Real webview, screenshots, console, IPC |
 
-`npm run verify` runs the frontend checks, contract checks, version checks, and Rust checks.
+`npm run verify` runs lint, TypeScript, Vitest (145 tests), the IPC and version contracts, a
+production build, and the Rust checks (40 tests, clippy, fmt). `npm run test:e2e` adds 3 browser
+E2E specs and is required for renderer or user-flow changes.
 
 ## Frontend tests
 
@@ -42,8 +44,10 @@ cargo test --manifest-path src-tauri/Cargo.toml
 cargo test --manifest-path src-tauri/Cargo.toml open_file
 ```
 
-Path validation must be tested for: missing paths, directories, wrong extensions, binary data,
-oversized files, and permission failures.
+Path and save behavior must be tested for: missing paths, directories, wrong extensions,
+uppercase/Markdown extensions, binary data, oversized files, permission failures, canonical
+`..` segments, symlink escapes, dangling symlinks, atomic-write cleanup, permission preservation,
+and writes outside the current file/workspace.
 
 ## Contract and version checks
 
@@ -58,7 +62,9 @@ adding code generation. If the checks fail, fix the source; do not weaken the sc
 ## Browser E2E
 
 `test/e2e` uses `@wdio/tauri-service` in browser mode. It runs the Vite frontend in Chrome,
-mocks `window.__TAURI_INTERNALS__.invoke`, and exercises real UI code without building Rust.
+mocks `window.__TAURI_INTERNALS__.invoke`, and exercises real UI code without building Rust. The
+suite covers sanitization, autosave, Ctrl/Cmd+S, the sidebar, `.markdown`/uppercase entries, and
+folders whose names contain dots.
 
 ```bash
 npm run test:e2e
@@ -73,6 +79,11 @@ The service starts Vite on port 1420 if no dev server is running. Tests should:
 
 Browser mode cannot test native dialogs, window management, or real Rust round-trips. Use the
 desktop MCP workflow for those.
+
+The E2E stack is pinned to WebdriverIO 9 because the stable `@wdio/tauri-service` requires it.
+`npm audit` therefore reports high advisories in development-only test dependencies; production
+dependencies are audited separately and are clean. Do not move to WebdriverIO 10 until the service
+publishes a stable compatible release.
 
 ## Desktop verification with Tauri MCP
 

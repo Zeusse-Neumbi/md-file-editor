@@ -16,4 +16,9 @@ export default defineConfig({
       ignored: ["**/src-tauri/**"],
     },
   },
+  build: {
+    // Desktop bundle: CodeMirror, React, and the Markdown stack ship together.
+    // highlight.js is imported per-language so this stays under 1 MB.
+    chunkSizeWarningLimit: 1000,
+  },
 });

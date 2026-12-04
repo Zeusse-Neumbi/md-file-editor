@@ -49,6 +49,11 @@
 .md-preview a:hover {
   text-decoration: underline;
 }
+.md-preview a:focus-visible {
+  outline: 2px solid #0366d6;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
 
 .md-preview blockquote {
   margin: 0 0 16px;
@@ -82,6 +87,13 @@
   font-size: 100%;
   background-color: transparent;
   border-radius: 0;
+}
+
+/* highlight.js themes style the code element itself; keep the preview frame
+   background and spacing instead. */
+.md-preview pre code.hljs {
+  padding: 0;
+  background-color: transparent;
 }
 
 .md-preview table {

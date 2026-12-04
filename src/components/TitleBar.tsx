@@ -32,7 +32,7 @@ export function TitleBar() {
         <button
           type="button"
           onClick={pickFile}
-          className="text-xs px-2 py-1 rounded border border-border text-gray-300 hover:bg-sidebar-hover hover:text-white transition-colors"
+          className="text-xs px-2 py-1 rounded border border-border text-gray-300 hover:bg-sidebar-hover hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           title="Open a Markdown file (Ctrl+O)"
         >
           Open file
@@ -40,7 +40,7 @@ export function TitleBar() {
         <button
           type="button"
           onClick={pickFolder}
-          className="text-xs px-2 py-1 rounded border border-border text-gray-300 hover:bg-sidebar-hover hover:text-white transition-colors"
+          className="text-xs px-2 py-1 rounded border border-border text-gray-300 hover:bg-sidebar-hover hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           title="Open a folder (Ctrl+Shift+O)"
         >
           Open folder

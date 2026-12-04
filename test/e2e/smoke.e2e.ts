@@ -1,21 +1,30 @@
 import { browser, expect } from "@wdio/globals";
 
-declare global {
-  interface Window {
-    __MD_EDITOR__?: {
-      getState: () => {
-        currentFilePath: string | null;
-        updateContent: (content: string) => void;
-      };
-    };
-  }
-}
-
+const APP_URL = "http://localhost:1420";
 const FIXTURE_PATH = "/tmp/md-editor-fixture/welcome.md";
 
-async function openMockedFile(content: string) {
-  await browser.url("http://localhost:1420");
+const SECURITY_CONTENT = [
+  "# Sanitizer fixture",
+  "",
+  "Hello from the fixture.",
+  "",
+  "<script>window.__xss = true;</script>",
+  "",
+  `<a href="javascript:alert('xss')" onclick="window.__xss = true">bad link</a>`,
+  "",
+  '<img src="missing.png" onerror="window.__xss = true" alt="bad image" />',
+  "",
+  '<p class="fixed inset-0 z-50 bg-white">overlay attempt</p>',
+  "",
+  '<span class="hljs-keyword language-js fixed inset-0">highlighted token</span>',
+  "",
+  "```js",
+  'const message = "hello";',
+  "```",
+  "",
+].join("\n");
 
+async function openMockedFile(content: string) {
   const dialog = await browser.tauri.mock("plugin:dialog|open");
   await dialog.mockResolvedValue(FIXTURE_PATH);
 
@@ -26,40 +35,77 @@ async function openMockedFile(content: string) {
     is_modified: false,
   });
 
-  const openButton = await $("button=Open file");
-  await openButton.waitForDisplayed();
-  await openButton.click();
+  await $("button=Open file").click();
+
+  const preview = await $('[data-testid="markdown-preview"]');
+  await preview.waitForDisplayed();
+  return preview;
 }
 
 describe("MD Editor browser smoke", () => {
+  beforeEach(async () => {
+    await browser.url(APP_URL);
+    await $('[data-testid="titlebar"]').waitForDisplayed();
+    await browser.tauri.restoreAllMocks();
+  });
+
   it("opens a file and renders sanitized markdown in the preview", async () => {
-    await openMockedFile(
-      "# Fixture\n\nHello from the fixture.\n\n<script>window.__xss = true;</script>",
-    );
+    const preview = await openMockedFile(SECURITY_CONTENT);
 
-    const preview = await $('[data-testid="markdown-preview"]');
-    await preview.waitForDisplayed();
     await expect(preview).toHaveText(expect.stringContaining("Hello from the fixture."));
-    await expect(preview).not.toHaveText(expect.stringContaining("<script"));
+    await expect(preview).toHaveText(expect.stringContaining("overlay attempt"));
 
-    const xss = await browser.execute(() => (window as { __xss?: boolean }).__xss);
-    expect(xss).toBeUndefined();
+    const inspection = await browser.execute(() => {
+      const root = document.querySelector('[data-testid="markdown-preview"]');
+      if (!root) return null;
+
+      const classes = new Set<string>();
+      for (const element of root.querySelectorAll("[class]")) {
+        for (const token of element.classList) {
+          classes.add(token);
+        }
+      }
+
+      return {
+        scriptCount: root.querySelectorAll("script").length,
+        eventAttributes: Array.from(root.querySelectorAll("*")).flatMap((element) =>
+          Array.from(element.attributes)
+            .map((attribute) => attribute.name)
+            .filter((name) => name.toLowerCase().startsWith("on")),
+        ),
+        classes: Array.from(classes),
+        badLinkHref: root.querySelector("a")?.getAttribute("href") ?? null,
+        xss: window.__xss,
+      };
+    });
+
+    expect(inspection).not.toBeNull();
+    expect(inspection?.scriptCount).toBe(0);
+    expect(inspection?.eventAttributes).toEqual([]);
+    expect(inspection?.classes).not.toContain("fixed");
+    expect(inspection?.classes).not.toContain("inset-0");
+    expect(inspection?.classes).not.toContain("z-50");
+    expect(inspection?.classes).not.toContain("bg-white");
+    expect(inspection?.classes).toContain("hljs-keyword");
+    expect(inspection?.classes).toContain("language-js");
+    expect(inspection?.classes).toContain("hljs");
+    expect(inspection?.badLinkHref ?? "").not.toContain("javascript:");
+    expect(inspection?.xss).toBeUndefined();
+  });
+
+  it("autosaves modified content after the debounce", async () => {
+    await openMockedFile("# Autosave\n\nInitial content.");
+    await expect($('[data-testid="markdown-preview"]')).toHaveText(
+      expect.stringContaining("Initial content."),
+    );
 
     const saveFile = await browser.tauri.mock("save_file");
     await saveFile.mockResolvedValue(undefined);
 
-    await browser.waitUntil(
-      () =>
-        browser.execute(() => {
-          const state = window.__MD_EDITOR__?.getState();
-          return Boolean(state && state.currentFilePath === "/tmp/md-editor-fixture/welcome.md");
-        }),
-      { timeout: 5_000, timeoutMsg: "file did not open" },
-    );
-
     await browser.execute(() => {
       window.__MD_EDITOR__?.getState().updateContent("# Autosave\n\nChanged content.");
     });
+    await expect($('[data-testid="save-status"]')).toHaveText("Unsaved");
 
     await browser.waitUntil(
       async () => {
@@ -69,6 +115,10 @@ describe("MD Editor browser smoke", () => {
       { timeout: 5_000, timeoutMsg: "autosave did not call save_file" },
     );
 
-    expect(saveFile.mock.calls[0][0]).toEqual(expect.objectContaining({ path: FIXTURE_PATH }));
+    expect(saveFile.mock.calls[0][0]).toEqual({
+      path: FIXTURE_PATH,
+      content: "# Autosave\n\nChanged content.",
+    });
+    await expect($('[data-testid="save-status"]')).toHaveText("Saved");
   });
 });

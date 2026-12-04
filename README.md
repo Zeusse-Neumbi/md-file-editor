@@ -21,12 +21,15 @@ side, and adds a workspace tree only when you open a folder.
 - **Live preview** — GitHub Flavored Markdown with syntax highlighting
 - **Autosave** — saves 1.5 seconds after you stop typing
 - **Manual save** — `Ctrl+S` / `Cmd+S`
-- **Single-file and folder modes** — open one `.md` file or a whole workspace
+- **Single-file and folder modes** — open one `.md`/`.markdown` file or a whole workspace
 - **File tree sidebar** — browse and switch between Markdown files
-- **Drag and drop** — drop a `.md` file or folder onto the window
+- **Drag and drop** — drop a Markdown file or folder onto the window
 - **Keyboard shortcuts** — open file, open folder, toggle the sidebar, save
 - **XSS protection** — rendered HTML is sanitized with DOMPurify before display
-- **Unsaved-changes prompt** — save before closing the window
+- **Atomic saves** — writes go through a temporary file and rename
+- **External-change detection** — warns before overwriting a file changed by another app
+- **Link and image handling** — web links open in your browser; local images render
+- **Unsaved-changes prompt** — Save, Discard, or Cancel before closing the window
 
 ## Install
 
@@ -47,7 +50,7 @@ users can build from source with the steps below.
 
 ### Prerequisites
 
-- Node.js 22+ and npm
+- Node.js 24+ and npm
 - Rust toolchain via [rustup](https://rustup.rs/)
 - Linux system dependencies:
 
@@ -73,7 +76,7 @@ For macOS and Windows prerequisites, see the
 git clone https://github.com/Zeusse-Neumbi/md-file-editor.git
 cd md-file-editor
 npm ci
-npm run tauri dev
+npm run dev:desktop
 ```
 
 ### Build a package
@@ -113,8 +116,9 @@ flowchart LR
 
 The frontend never touches the filesystem directly. File reads, writes, folder
 listing, and file-status checks go through typed commands in `src-tauri`; the
-Rust side validates paths and returns structured results. Markdown is rendered
-with `marked`, sanitized with DOMPurify, and highlighted with `highlight.js`.
+Rust side canonicalizes paths, restricts writes to the open file or workspace,
+and performs atomic saves. Markdown is rendered with `marked`, sanitized with
+DOMPurify, and highlighted with `highlight.js`.
 
 ## Tech stack
 
@@ -123,7 +127,7 @@ with `marked`, sanitized with DOMPurify, and highlighted with `highlight.js`.
 | Desktop framework | Tauri 2 |
 | Backend | Rust 2024 |
 | Frontend | React 19 + TypeScript |
-| Build tool | Vite 6 |
+| Build tool | Vite 8 |
 | Editor | CodeMirror 6 |
 | Markdown | marked + highlight.js |
 | Sanitizer | DOMPurify |
@@ -153,17 +157,19 @@ md-file-editor/
 ## Testing
 
 ```bash
-npm run verify            # frontend + Rust checks
-npm test                  # frontend tests only
-npm run test:e2e          # browser-mode E2E
+npm run verify            # lint, types, unit tests, build, Rust checks
+npm test                  # 145 frontend tests
+npm run test:e2e          # 3 browser-mode E2E specs
 npm run typecheck         # TypeScript, no emit
-cd src-tauri && cargo test # Rust tests
+cd src-tauri && cargo test # 40 Rust tests
 ```
 
-The suite covers Markdown rendering and sanitization, store actions, editor
-mounting, preview updates, and the sidebar. CI also runs `cargo fmt --check`,
-`cargo clippy -- -D warnings`, a browser-mode E2E smoke test, and a production
-frontend build.
+The suite covers Markdown rendering and sanitization, store and save races,
+autosave, external-change conflicts, the close prompt, editor history reset,
+preview links/images, and the sidebar. CI also runs `cargo fmt --check`,
+`cargo clippy -- -D warnings`, `cargo audit`, a production dependency audit,
+CodeQL, dependency review, and the browser E2E suite. Dependabot keeps npm,
+Cargo, and GitHub Actions dependencies current.
 
 ### Working with AI agents
 
@@ -194,9 +200,14 @@ See [docs/TESTING.md](docs/TESTING.md) for the browser E2E and MCP workflows, an
 
 - No multi-tab editing or split views beyond the editor/preview pane.
 - No search-and-replace across a workspace.
-- No Git integration or file watching yet.
+- No Git integration or live file watching yet. External changes are detected
+  when a save is attempted, not immediately.
 - Release packages are unsigned, so macOS and Windows show first-launch
   warnings.
+- Local preview images are limited to PNG/JPEG/GIF/WebP/SVG/AVIF/BMP/ICO files
+  under `$HOME`, `$DESKTOP`, or `$DOCUMENT`; remote images remain blocked by the CSP.
+- Syntax highlighting covers the bundled common languages; other fenced code
+  blocks render as plain code.
 - Large documents are rendered in one pass; virtualized preview is future work.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow and

@@ -1,0 +1,1 @@
+This file should never appear in the workspace sidebar.

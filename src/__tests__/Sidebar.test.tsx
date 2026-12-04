@@ -37,6 +37,26 @@ describe("Sidebar", () => {
     expect(screen.getByText("subdir")).toBeInTheDocument();
     expect(screen.getByText("doc.md")).toBeInTheDocument();
     expect(screen.queryByText("notes.txt")).not.toBeInTheDocument();
+    expect(screen.queryByText("No markdown files found")).not.toBeInTheDocument();
+  });
+
+  it("recognizes .markdown and uppercase extensions from the backend flag", async () => {
+    const user = userEvent.setup();
+    const openFile = vi.fn().mockResolvedValue(undefined);
+    resetStore({
+      openFile,
+      fileTree: [
+        { name: "guide.markdown", path: "/ws/guide.markdown", is_dir: false, is_markdown: true },
+        { name: "README.MD", path: "/ws/README.MD", is_dir: false, is_markdown: true },
+      ],
+    });
+    render(<Sidebar />);
+
+    await user.click(screen.getByText("guide.markdown"));
+    await user.click(screen.getByText("README.MD"));
+
+    expect(openFile).toHaveBeenNthCalledWith(1, "/ws/guide.markdown");
+    expect(openFile).toHaveBeenNthCalledWith(2, "/ws/README.MD");
   });
 
   it("highlights the currently open file", () => {
@@ -63,9 +83,21 @@ describe("Sidebar", () => {
     resetStore({ openFile });
     render(<Sidebar />);
 
+    const directoryButton = screen.getByText("subdir").closest("button");
+    expect(directoryButton).toBeDisabled();
     await user.click(screen.getByText("subdir"));
 
     expect(openFile).not.toHaveBeenCalled();
+  });
+
+  it("never enables a directory even if the markdown flag is wrong", () => {
+    resetStore({
+      fileTree: [{ name: "weird", path: "/ws/weird", is_dir: true, is_markdown: true }],
+    });
+    render(<Sidebar />);
+
+    expect(screen.getByText("weird").closest("button")).toBeDisabled();
+    expect(screen.getByText("No markdown files found")).toBeInTheDocument();
   });
 
   it("shows loading state", () => {
@@ -87,5 +119,19 @@ describe("Sidebar", () => {
     render(<Sidebar />);
     expect(screen.getByText("No markdown files found")).toBeInTheDocument();
     expect(screen.queryByText("notes.txt")).not.toBeInTheDocument();
+  });
+
+  it("shows the empty state but keeps directories visible when no markdown files exist", () => {
+    resetStore({
+      fileTree: [
+        { name: "subdir", path: "/ws/subdir", is_dir: true, is_markdown: false },
+        { name: "assets", path: "/ws/assets", is_dir: true, is_markdown: false },
+      ],
+    });
+    render(<Sidebar />);
+
+    expect(screen.getByText("No markdown files found")).toBeInTheDocument();
+    expect(screen.getByText("subdir")).toBeInTheDocument();
+    expect(screen.getByText("assets")).toBeInTheDocument();
   });
 });

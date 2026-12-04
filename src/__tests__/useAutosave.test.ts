@@ -8,7 +8,8 @@ const baseOptions: UseAutosaveOptions = {
   filePath: "/tmp/note.md",
   isAutosaveEnabled: true,
   isModified: true,
-  save: vi.fn().mockResolvedValue(undefined),
+  saveStatus: "unsaved",
+  save: vi.fn().mockResolvedValue(true),
 };
 
 describe("useAutosave", () => {
@@ -21,7 +22,7 @@ describe("useAutosave", () => {
   });
 
   it("saves after the debounce delay", () => {
-    const save = vi.fn().mockResolvedValue(undefined);
+    const save = vi.fn().mockResolvedValue(true);
     renderHook(() => useAutosave({ ...baseOptions, save }));
 
     act(() => {
@@ -36,7 +37,7 @@ describe("useAutosave", () => {
   });
 
   it("resets the timer when content changes", () => {
-    const save = vi.fn().mockResolvedValue(undefined);
+    const save = vi.fn().mockResolvedValue(true);
     const { rerender } = renderHook((props: UseAutosaveOptions) => useAutosave(props), {
       initialProps: { ...baseOptions, save },
     });
@@ -59,7 +60,7 @@ describe("useAutosave", () => {
   });
 
   it("does not save when autosave is disabled", () => {
-    const save = vi.fn().mockResolvedValue(undefined);
+    const save = vi.fn().mockResolvedValue(true);
     renderHook(() => useAutosave({ ...baseOptions, isAutosaveEnabled: false, save }));
 
     act(() => {
@@ -69,7 +70,7 @@ describe("useAutosave", () => {
   });
 
   it("does not save when there is no file", () => {
-    const save = vi.fn().mockResolvedValue(undefined);
+    const save = vi.fn().mockResolvedValue(true);
     renderHook(() => useAutosave({ ...baseOptions, filePath: null, save }));
 
     act(() => {
@@ -79,7 +80,7 @@ describe("useAutosave", () => {
   });
 
   it("does not save when content is unmodified", () => {
-    const save = vi.fn().mockResolvedValue(undefined);
+    const save = vi.fn().mockResolvedValue(true);
     renderHook(() => useAutosave({ ...baseOptions, isModified: false, save }));
 
     act(() => {
@@ -88,8 +89,55 @@ describe("useAutosave", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
+  it("does not start another save while one is in flight", () => {
+    const save = vi.fn().mockResolvedValue(true);
+    renderHook(() => useAutosave({ ...baseOptions, saveStatus: "saving", save }));
+
+    act(() => {
+      vi.advanceTimersByTime(AUTOSAVE_DELAY_MS * 2);
+    });
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("does not retry automatically after a save error", () => {
+    const save = vi.fn().mockResolvedValue(false);
+    renderHook(() => useAutosave({ ...baseOptions, saveStatus: "error", save }));
+
+    act(() => {
+      vi.advanceTimersByTime(AUTOSAVE_DELAY_MS * 2);
+    });
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("reschedules after a save that left newer edits unsaved", () => {
+    const save = vi.fn().mockResolvedValue(true);
+    const { rerender } = renderHook((props: UseAutosaveOptions) => useAutosave(props), {
+      initialProps: { ...baseOptions, save },
+    });
+
+    act(() => {
+      vi.advanceTimersByTime(AUTOSAVE_DELAY_MS);
+    });
+    expect(save).toHaveBeenCalledTimes(1);
+
+    // The store moves to "saving" while the write is in flight...
+    rerender({ ...baseOptions, saveStatus: "saving", save });
+    act(() => {
+      vi.advanceTimersByTime(AUTOSAVE_DELAY_MS);
+    });
+    expect(save).toHaveBeenCalledTimes(1);
+
+    // ...then back to "unsaved" because newer edits arrived. The debounce
+    // must schedule another write for the newer content.
+    rerender({ ...baseOptions, saveStatus: "unsaved", save });
+    act(() => {
+      vi.advanceTimersByTime(AUTOSAVE_DELAY_MS);
+    });
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+
   it("clears the pending timer on unmount", () => {
-    const save = vi.fn().mockResolvedValue(undefined);
+    const save = vi.fn().mockResolvedValue(true);
     const { unmount } = renderHook(() => useAutosave({ ...baseOptions, save }));
 
     unmount();

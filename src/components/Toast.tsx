@@ -24,7 +24,7 @@ export function Toast() {
         type="button"
         onClick={dismissToast}
         aria-label="Dismiss notification"
-        className="text-white/70 hover:text-white"
+        className="text-white/70 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
       >
         ×
       </button>

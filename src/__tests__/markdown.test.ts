@@ -20,8 +20,9 @@ describe("renderMarkdown", () => {
     const md = "```js\nconst x = 1;\n```";
     const result = renderMarkdown(md);
     expect(result).toContain("<pre");
-    expect(result).toContain("hljs");
-    expect(result).toContain("<code");
+    expect(result).toContain('<code class="hljs language-js"');
+    expect(result).toContain("hljs-keyword");
+    expect(result).toContain("<span");
   });
 
   it("returns empty string for empty input", () => {
@@ -82,6 +83,42 @@ describe("renderMarkdown", () => {
     const md = '<a onclick="alert(1)">click</a>';
     const result = renderMarkdown(md);
     expect(result).not.toContain("onclick");
+  });
+
+  it("strips javascript: links", () => {
+    const result = renderMarkdown("[click](javascript:alert(1))");
+    expect(result).not.toContain("javascript:");
+  });
+
+  it("strips arbitrary utility classes from raw HTML", () => {
+    const md = '<p class="fixed inset-0 z-50 bg-white">Cover</p>';
+    const result = renderMarkdown(md);
+    expect(result).toContain("Cover");
+    expect(result).not.toContain("class=");
+    expect(result).not.toContain("fixed");
+    expect(result).not.toContain("inset-0");
+  });
+
+  it("keeps only highlight.js class tokens", () => {
+    const md = '<code class="hljs-keyword fixed inset-0">const</code>';
+    const result = renderMarkdown(md);
+    expect(result).toContain('class="hljs-keyword"');
+    expect(result).not.toContain("fixed");
+    expect(result).not.toContain("inset-0");
+  });
+
+  it("keeps hljs and language class tokens together", () => {
+    const md = '<code class="hljs language-js fixed">const x = 1;</code>';
+    const result = renderMarkdown(md);
+    expect(result).toContain('class="hljs language-js"');
+    expect(result).not.toContain("fixed");
+  });
+
+  it("strips target attributes from links but keeps rel", () => {
+    const md = '<a href="https://example.com" target="_blank" rel="noopener noreferrer">x</a>';
+    const result = renderMarkdown(md);
+    expect(result).not.toContain("target=");
+    expect(result).toContain('rel="noopener noreferrer"');
   });
 
   it("renders horizontal rules", () => {

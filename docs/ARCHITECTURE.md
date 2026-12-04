@@ -17,7 +17,8 @@ flowchart LR
 | Layer | Location | Responsibility |
 | --- | --- | --- |
 | UI | `src/components/` | Layout, editor, preview, sidebar, title bar, toast |
-| State | `src/stores/useEditorStore.ts` | File, workspace, save status, UI flags, toast |
+| State | `src/stores/useEditorStore.ts` | File, workspace, save queue, conflict state, UI flags, toast |
+| Hooks | `src/hooks/` | Autosave debounce and debug startup target |
 | IPC client | `src/lib/ipc.ts` | The only frontend surface for Tauri commands |
 | Markdown | `src/lib/markdown.ts` | GFM rendering, syntax highlighting, DOMPurify sanitization |
 | File picker | `src/lib/filePicker.ts` | Native dialog wrappers that feed store actions |
@@ -30,26 +31,39 @@ flowchart LR
 
 ### Open a file
 
-1. `pickFile()` or a drop event produces a path.
-2. `useEditorStore.openFile(path)` calls `ipc.openFile(path)`.
-3. Rust `open_file` validates the path, size (5 MB), and UTF-8 content.
-4. The store sets `currentFilePath`, `currentContent`, and `savedContent`; `isModified` resets.
-5. `Editor` syncs the new content into CodeMirror; `Preview` re-renders after 200 ms.
+1. `pickFile()` or a Tauri drag-drop event produces a path. Drops are classified with
+   `get_path_kind`, so a folder name containing dots is still a folder.
+2. If the current document is dirty, `useEditorStore.openFile(path)` flushes it first; a failed
+   save aborts the switch.
+3. Rust `open_file` validates the Markdown extension, size (5 MB), UTF-8 content, canonicalizes
+   the path, and records it as the only writable file.
+4. The store sets `currentFilePath`, `currentContent`, `savedContent`, and `lastKnownMtime`;
+   `isModified` resets.
+5. `Editor` rebuilds its CodeMirror state (clearing undo history) and `Preview` re-renders after
+   200 ms.
 
 ### Edit and preview
 
 1. CodeMirror's update listener calls `updateContent`.
 2. The store updates `currentContent`, `isModified`, and `saveStatus`.
 3. `Preview` debounces rendering by 200 ms.
-4. `marked` renders GFM, `highlight.js` highlights code, and DOMPurify sanitizes the HTML.
+4. `marked` renders GFM, the registered `highlight.js` languages highlight code, and DOMPurify
+   sanitizes the HTML.
+5. Preview clicks open web/mail links externally; relative images resolve through the scoped
+   asset protocol. Relative links and local/active schemes are blocked.
 
 ### Autosave and save
 
-1. `App` watches `currentContent`, `isModified`, and `currentFilePath`.
-2. A 1.5-second timer calls `saveFile`.
-3. `saveFile` calls `ipc.saveFile`; success updates `savedContent` and `saveStatus`.
-4. `Ctrl/Cmd+S` bypasses the timer through the editor keymap and global shortcut.
-5. Closing a modified window prompts; accepting saves before closing.
+1. `useAutosave` watches `currentContent`, `isModified`, `saveStatus`, and `currentFilePath`.
+2. A 1.5-second timer calls `saveFile`; writes are serialized through a module-level queue.
+3. Before writing, the store checks `check_file_status` against `lastKnownMtime`. If another app
+   changed or removed the file, the save is refused and a conflict modal offers Reload, Overwrite,
+   or Cancel.
+4. Rust writes atomically (temporary file, flush, rename) and only within the current file or open
+   workspace.
+5. `Ctrl/Cmd+S` works from anywhere in the window, not only when the editor has focus.
+6. Closing a modified window shows Save, Discard, and Cancel; the window is destroyed only after a
+   successful save or an explicit discard.
 
 ### Open a folder
 
@@ -76,6 +90,9 @@ In debug builds, `useStartupTarget` calls `get_dev_startup_target` once. If
 | `currentContent` | Live editor content |
 | `savedContent` | Last successfully written content |
 | `isModified` | `currentContent !== savedContent` |
+| `lastKnownMtime` | On-disk mtime (ms) after the last open/save |
+| `externalChangeDetected` | A save was refused because the file changed on disk |
+| `conflictRevision` | Increments when a new conflict must reopen the dialog |
 | `workspacePath` | Open folder, or `null` |
 | `fileTree` | Top-level entries for the workspace |
 | `isSidebarOpen` | Sidebar visibility |
@@ -93,7 +110,7 @@ Every command is registered in `src-tauri/src/lib.rs` and wrapped in `src/lib/ip
 | `open_file` | `commands::file::open_file` | `openFile` | `{ path }` | `FileState` |
 | `save_file` | `commands::file::save_file` | `saveFile` | `{ path, content }` | `void` |
 | `open_directory` | `commands::file::open_directory` | `openDirectory` | `{ path }` | `FileEntry[]` |
-| `check_file_status` | `commands::file::check_file_status` | `checkFileStatus` | `{ path }` | `[exists, mtime]` |
+| `check_file_status` | `commands::file::check_file_status` | `checkFileStatus` | `{ path }` | `[exists, mtimeMs]` |
 | `get_path_kind` | `commands::file::get_path_kind` | `getPathKind` | `{ path }` | `PathKind` |
 | `get_app_version` | `commands::app::get_app_version` | `getAppVersion` | none | `string` |
 | `get_app_name` | `commands::app::get_app_name` | `getAppName` | none | `string` |
@@ -137,9 +154,12 @@ Preserve the `typeof err === "string"` fallback; do not assume an `Error` instan
 
 - Markdown is untrusted; `renderMarkdown` is the only path to `dangerouslySetInnerHTML`.
 - Custom Tauri commands are allowed by default for the app webview, so validation belongs in
-  Rust. The `fs` plugin scope does not protect custom commands.
+  Rust. The unused `fs` plugin capability and scope were removed; saves are restricted to the
+  canonical current file or workspace root.
+- Saves are atomic and reject symlink escapes, dangling links, missing parents, and non-Markdown
+  paths.
 - The MCP bridge is compiled in but only registered in debug builds, on `127.0.0.1`.
-- The CSP is defined in `src-tauri/tauri.conf.json`.
+- The CSP and the image-only asset-protocol scope are defined in `src-tauri/tauri.conf.json`.
 
 See `docs/SECURITY_MODEL.md` for the full trust model.
 
@@ -147,10 +167,13 @@ See `docs/SECURITY_MODEL.md` for the full trust model.
 
 | Layer | Tool | What it proves |
 | --- | --- | --- |
-| Rust commands | `cargo test` + `tempfile` | Path handling, validation, file I/O |
-| Store | Vitest | State transitions and error paths |
-| Components | Vitest + Testing Library | Rendering and interaction |
+| Rust commands | `cargo test` + `tempfile` | Path handling, canonicalization, atomic writes, symlink escapes |
+| Store | Vitest | Save queue, races, conflicts, state transitions |
+| Components | Vitest + Testing Library | Rendering, modals, shortcuts, preview links/images |
 | Browser E2E | WebdriverIO Tauri browser mode | Full renderer flow with mocked IPC |
 | Desktop verification | Tauri MCP | Real webview, screenshots, console, IPC |
+
+Current totals: 145 frontend tests, 40 Rust tests, and 3 browser E2E specs. `npm run verify` is the
+required local gate; `npm run test:e2e` is required for renderer or user-flow changes.
 
 See `docs/TESTING.md` for commands and recipes.

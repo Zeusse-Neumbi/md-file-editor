@@ -7,10 +7,13 @@ test. If code and this document disagree, treat the document as intent and raise
 ## Open a file
 
 - Toolbar **Open file**, `Ctrl/Cmd+O`, or dropping a file opens a Markdown file.
-- Accepted extensions: `.md` and `.markdown`.
-- A missing path, a directory, a binary file, or a file over 5 MB produces a visible error toast
-  and leaves the current file unchanged.
-- Opening a file replaces the editor content, resets modification state, and sets the title path.
+- Accepted extensions: `.md` and `.markdown`, case-insensitive.
+- A missing path, a directory, a binary file, a non-Markdown file, or a file over 5 MB produces a
+  visible error toast and leaves the current file unchanged.
+- If the current document has unsaved changes, opening another file saves it first. A failed save
+  aborts the switch instead of discarding edits.
+- Opening a file replaces the editor content, resets modification state, clears undo history, and
+  sets the title path.
 - In workspace mode, the opened file stays within the workspace; the sidebar highlights it.
 
 ## Open a folder
@@ -27,20 +30,29 @@ test. If code and this document disagree, treat the document as intent and raise
 
 - The left pane is a CodeMirror Markdown editor; the right pane is the live preview.
 - Preview uses GitHub Flavored Markdown, line breaks, tables, task lists, and syntax-highlighted
-  fenced code blocks.
+  fenced code blocks. Highlighting covers the bundled common languages (JavaScript/TypeScript,
+  Rust, Python, shell, CSS, HTML/XML, JSON, YAML, TOML/INI, SQL, Dockerfile, diff, Markdown);
+  other languages render as plain code.
 - Preview updates 200 ms after the last edit.
-- Rendered HTML is sanitized; scripts, event-handler attributes, and other active content never
-  reach the DOM.
+- Rendered HTML is sanitized; scripts, event-handler attributes, arbitrary utility classes, and
+  other active content never reach the DOM.
+- Web and mail links open in the user's browser. Relative links and active/local schemes are
+  blocked. Local relative images render through the scoped asset protocol; remote images are not
+  fetched.
 - Empty content renders an empty preview.
 
 ## Save and autosave
 
 - Autosave runs 1.5 seconds after the last edit, and only when the content is modified and a file
   is open.
-- `Ctrl/Cmd+S` saves immediately.
+- `Ctrl/Cmd+S` saves immediately from anywhere in the window.
 - Save status is visible: saved, saving, unsaved, or error.
 - A failed save shows an error toast and leaves the content in the editor.
-- Closing a window with unsaved changes prompts to save; accepting saves before closing.
+- Saves are atomic. A crash or failed write must not truncate the original file.
+- If the file changed on disk since it was opened or last saved, the save is refused and a modal
+  offers **Reload from disk**, **Overwrite**, or **Cancel**.
+- Closing a window with unsaved changes prompts with **Save**, **Discard**, and **Cancel**.
+  Save retries once if edits arrive during the write and keeps the window open on failure.
 
 ## Keyboard shortcuts
 
@@ -67,3 +79,6 @@ These are intentionally out of scope unless a new spec says otherwise:
 - The sidebar lists one directory level; nested folders are not expandable yet.
 - Large documents render in one pass; virtualized preview is future work.
 - Release packages are unsigned, so macOS and Windows show first-launch warnings.
+- External changes are detected when a save is attempted; there is no live file watcher yet.
+- Local images are limited to common image extensions under `$HOME`, `$DESKTOP`, or `$DOCUMENT`.
+  Remote images are blocked by the CSP.

@@ -61,3 +61,38 @@ stable, keep handwritten types and wrappers plus the `check:ipc` contract script
 
 **Consequences:** model shapes are still duplicated between Rust and TypeScript; the contract
 script only checks command names.
+
+## ADR-007: Atomic saves and a Rust-side write allowlist
+
+**Status:** accepted
+
+The renderer is untrusted and autosave writes frequently. `save_file` now writes a temporary file
+in the target directory, flushes it, preserves permissions, and renames over the target. It
+canonicalizes the target and allows only the current file or a path inside the open workspace.
+
+**Consequences:** a failed write cannot truncate the original. Symlink escapes, dangling links,
+missing parents, and non-Markdown targets are rejected. Windows atomic-replace behavior still
+needs a real Windows verification run.
+
+## ADR-008: Sanitize classes, intercept links, scope local images
+
+**Status:** accepted
+
+DOMPurify keeps only highlight.js class tokens, preview clicks open web/mail links in the browser,
+and relative images resolve through a CSP-allowed `asset:` protocol scoped to image extensions
+under the user's home, desktop, and documents folders.
+
+**Consequences:** arbitrary Tailwind utility classes and remote images cannot reach the DOM.
+Local images outside the configured roots do not render. The asset scope is intentionally narrow
+and must be reviewed before expansion.
+
+## ADR-009: Keep WebdriverIO 9 for browser E2E
+
+**Status:** accepted, revisit when `@wdio/tauri-service` ships a stable WebdriverIO 10 peer
+
+The stable Tauri service requires `webdriverio ^9`; WebdriverIO 10 is incompatible. The E2E suite
+stays on the aligned 9.x set. `npm audit` reports high advisories in that development-only tree.
+
+**Consequences:** production dependencies audit clean; the 17 high dev advisories are tracked and
+must not be shipped. Moving to WebdriverIO 10 requires a stable service release or a replacement
+browser harness.
