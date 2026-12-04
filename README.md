@@ -1,35 +1,42 @@
 # MD Editor
 
-A focused desktop Markdown editor with live preview, a file-tree workspace, and
-autosave. Built with Tauri 2, React 19, TypeScript, and Rust.
+A calm, fast, local-first Markdown workspace for people who write every day.
+Built with Tauri 2, React 19, TypeScript, and Rust.
 
-[![CI](https://github.com/Zeusse-Neumbi/md-file-editor/actions/workflows/ci.yml/badge.svg)](https://github.com/Zeusse-Neumbi/md-file-editor/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/Zeusse-Neumbi/md-file-editor)](https://github.com/Zeusse-Neumbi/md-file-editor/releases)
-
-![MD Editor screenshot](docs/screenshot.png)
+![MD Editor design prototype](docs/design/screenshots/prototype-workspace-light.png)
 
 ## Why
 
 Most Markdown editors either bury the preview behind a toggle or turn a single
-file into a project. MD Editor keeps the source and rendered output side by
-side, and adds a workspace tree only when you open a folder.
+file into a project. MD Editor keeps the source and rendered output together,
+adds a workspace only when you open a folder, and treats the page — not the
+chrome — as the product.
 
-## Features
+The design direction is **warm editorial**: a paper canvas, one terracotta
+accent, a serif prose face, a quiet sans UI face, and a graphite dark theme with
+the same hierarchy. It is documented as a contract in [`DESIGN.md`](DESIGN.md)
+and produced with the [OpenDesign](https://github.com/nexu-io/open-design)
+workflow.
 
-- **Split-pane editing** — Markdown source on the left, rendered preview on the right
-- **Live preview** — GitHub Flavored Markdown with syntax highlighting
-- **Autosave** — saves 1.5 seconds after you stop typing
-- **Manual save** — `Ctrl+S` / `Cmd+S`
-- **Single-file and folder modes** — open one `.md`/`.markdown` file or a whole workspace
-- **File tree sidebar** — browse and switch between Markdown files
-- **Drag and drop** — drop a Markdown file or folder onto the window
-- **Keyboard shortcuts** — open file, open folder, toggle the sidebar, save
-- **XSS protection** — rendered HTML is sanitized with DOMPurify before display
-- **Atomic saves** — writes go through a temporary file and rename
-- **External-change detection** — warns before overwriting a file changed by another app
-- **Link and image handling** — web links open in your browser; local images render
-- **Unsaved-changes prompt** — Save, Discard, or Cancel before closing the window
+## Status
+
+The current `0.1` release is the foundation. The design system, welcome screen,
+status bar, and theme work are in progress; tabs, search, the recursive
+workspace, rich Markdown, and export are specified and phased in
+[`docs/ROADMAP.md`](docs/ROADMAP.md).
+
+| Area | Status |
+| --- | --- |
+| One-file editing, autosave, atomic saves, conflict handling | Shipped |
+| Split editor + sanitized preview, GFM, syntax highlighting | Shipped |
+| Top-level workspace sidebar | Shipped |
+| Paper/Graphite themes, welcome, status bar, design tokens | In progress |
+| Tabs, session restore, command palette, quick open, outline | Planned |
+| Recursive tree, file operations, watcher, workspace search | Planned |
+| Math, Mermaid, footnotes, frontmatter, callouts, images, export | Planned |
+
+See [`docs/FEATURES.md`](docs/FEATURES.md) for the full registry and acceptance
+criteria. Nothing in the roadmap is claimed as shipped until it is tested.
 
 ## Install
 
@@ -42,9 +49,10 @@ The release workflow builds:
 | macOS (Apple Silicon) | `.dmg` |
 | Windows | `.msi`, `.exe` |
 
-Linux packages are unsigned. macOS and Windows builds are unsigned development
-builds, so the operating system may show a warning on first launch. Intel Mac
-users can build from source with the steps below.
+Linux packages are unsigned. macOS and Windows builds are currently unsigned
+development builds, so the operating system may show a warning on first launch.
+Signed and notarized builds are a release requirement in
+[`docs/RELEASING.md`](docs/RELEASING.md).
 
 ## Build from source
 
@@ -102,23 +110,61 @@ immediately.
 | `Ctrl+O` / `Cmd+O` | Open file |
 | `Ctrl+Shift+O` / `Cmd+Shift+O` | Open folder |
 | `Ctrl+S` / `Cmd+S` | Save |
-| `Ctrl+B` / `Cmd+B` | Toggle sidebar (folder mode) |
+| `Ctrl+B` / `Cmd+B` | Bold (the sidebar shortcut is being moved to `Cmd+\`) |
+
+The full planned map is in [`docs/KEYBOARD.md`](docs/KEYBOARD.md). The current
+app still uses `Cmd+B` for the sidebar; changing it is a Phase 0 fix because
+`Cmd+B` must mean bold in a Markdown editor.
+
+## Design
+
+- [`DESIGN.md`](DESIGN.md) — tokens, typography, layout, components, motion,
+  accessibility, and anti-AI-slop rules.
+- [`design/open-design-brief.md`](design/open-design-brief.md) — the OpenDesign
+  brief, resolved dimensions, and deviation notes.
+- [`design/prototype/index.html`](design/prototype/index.html) — a runnable
+  high-fidelity prototype of the workspace, welcome, palette, settings, outline,
+  modes, and light/dark themes.
+- [`docs/design/screenshots/`](docs/design/screenshots/) — reference screenshots
+  in Paper and Graphite.
+
+The design uses OpenDesign’s `warm-editorial` system as a base and adapts it to
+a desktop writing app. The four OpenDesign skills used are pinned in
+`skills-lock.json`.
+
+## Documentation
+
+Start at [`docs/README.md`](docs/README.md). The source-of-truth order is:
+
+1. [`docs/PRODUCT.md`](docs/PRODUCT.md) — behavior and scope
+2. [`docs/UX.md`](docs/UX.md) — experience, flows, states, copy
+3. [`DESIGN.md`](DESIGN.md) — visual contract
+4. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — system boundaries and IPC
+5. [`docs/FEATURES.md`](docs/FEATURES.md) — delivery status
+6. [`docs/adr/`](docs/adr/README.md) — architecture decisions
+7. Code and tests
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    UI[React + CodeMirror 6] -->|invoke| IPC[Typed IPC layer]
-    IPC --> Rust[Tauri commands]
-    Rust --> FS[(Local filesystem)]
-    UI --> Preview[marked + DOMPurify]
+    UI[React + CodeMirror 6] -->|typed IPC| CMD[Tauri commands]
+    CMD --> FS[(Local filesystem)]
+    UI --> MD[marked + DOMPurify]
+    MD --> PREVIEW[Preview pane]
+    WATCH[Rust watcher] --> CMD
+    SEARCH[Rust search] --> CMD
 ```
 
 The frontend never touches the filesystem directly. File reads, writes, folder
-listing, and file-status checks go through typed commands in `src-tauri`; the
-Rust side canonicalizes paths, restricts writes to the open file or workspace,
-and performs atomic saves. Markdown is rendered with `marked`, sanitized with
-DOMPurify, and highlighted with `highlight.js`.
+listings, watching, search, and attachments go through typed commands in
+`src-tauri`; the Rust side canonicalizes paths, restricts writes to the open
+file or workspace, and performs atomic saves. Markdown is rendered through a
+single sanitizer path (`src/lib/markdown.ts`).
+
+The target architecture adds a per-document model, tabs, a Rust workspace index,
+a watcher, workspace search, and rich Markdown renderers. See
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and the ADRs.
 
 ## Tech stack
 
@@ -132,7 +178,7 @@ DOMPurify, and highlighted with `highlight.js`.
 | Markdown | marked + highlight.js |
 | Sanitizer | DOMPurify |
 | State | Zustand 5 |
-| Styling | Tailwind CSS 4 |
+| Styling | Tailwind CSS 4 + semantic tokens |
 | Layout | react-resizable-panels |
 | Tests | Vitest + WebdriverIO + Rust `#[test]` |
 
@@ -140,16 +186,17 @@ DOMPurify, and highlighted with `highlight.js`.
 
 ```text
 md-file-editor/
-├── AGENTS.md             # Map for coding agents
+├── DESIGN.md             # OpenDesign brand/interface contract
+├── docs/                 # Product, UX, architecture, ADRs, testing
+├── design/               # OpenDesign brief, prototype, screenshots
 ├── src/                  # React frontend
-│   ├── components/       # Editor, Preview, Sidebar, TitleBar, Toast
+│   ├── components/       # Editor, Preview, Sidebar, TitleBar, StatusBar
 │   ├── lib/              # IPC wrappers, Markdown, file picker
 │   ├── stores/           # Zustand editor state
-│   └── __tests__/        # Vitest suite
+│   └── styles/           # Tokens, globals, preview
 ├── src-tauri/            # Rust backend and Tauri configuration
 │   └── src/commands/     # File and app commands
-├── docs/                 # Architecture, product, testing, security
-├── scripts/              # Contract and version checks
+├── scripts/              # Contract, version, contrast checks
 ├── test/                 # E2E suite and workspace fixtures
 └── .github/workflows/    # CI and release automation
 ```
@@ -158,30 +205,32 @@ md-file-editor/
 
 ```bash
 npm run verify            # lint, types, unit tests, build, Rust checks
-npm test                  # 145 frontend tests
-npm run test:e2e          # 3 browser-mode E2E specs
+npm test                  # Vitest
+npm run test:e2e          # browser-mode E2E
 npm run typecheck         # TypeScript, no emit
-cd src-tauri && cargo test # 40 Rust tests
+cd src-tauri && cargo test # Rust tests
 ```
 
 The suite covers Markdown rendering and sanitization, store and save races,
 autosave, external-change conflicts, the close prompt, editor history reset,
 preview links/images, and the sidebar. CI also runs `cargo fmt --check`,
 `cargo clippy -- -D warnings`, `cargo audit`, a production dependency audit,
-CodeQL, dependency review, and the browser E2E suite. Dependabot keeps npm,
-Cargo, and GitHub Actions dependencies current.
+CodeQL, dependency review, and the browser E2E suite.
+
+Design checks add token contrast, visual regression screenshots, axe-core, and
+keyboard-only passes. See [`docs/TESTING.md`](docs/TESTING.md).
 
 ### Working with AI agents
 
 The repository is set up for agent-assisted development. Start with
-[AGENTS.md](AGENTS.md); it maps the commands, invariants, and deeper docs.
+[`AGENTS.md`](AGENTS.md); it maps the commands, invariants, and deeper docs.
 `npm run dev:agent` starts the desktop app with the development-only MCP bridge,
 so an agent can take screenshots, inspect the DOM, and read console/IPC logs.
 Pass `MD_EDITOR_OPEN_PATH=$PWD/test/fixtures/workspace` to launch into a known
 workspace without driving a native dialog.
 
-See [docs/TESTING.md](docs/TESTING.md) for the browser E2E and MCP workflows, and
-[docs/SECURITY_MODEL.md](docs/SECURITY_MODEL.md) for the trust boundaries.
+See [`docs/TESTING.md`](docs/TESTING.md) for the browser E2E and MCP workflows,
+and [`docs/SECURITY_MODEL.md`](docs/SECURITY_MODEL.md) for the trust boundaries.
 
 ## Design notes
 
@@ -195,23 +244,32 @@ See [docs/TESTING.md](docs/TESTING.md) for the browser E2E and MCP workflows, an
   without sanitization.
 - **The workspace tree is optional.** Single-file mode has no sidebar; opening a
   folder adds one and keeps the last-opened file in the editor.
+- **The page is the product.** The design contract keeps chrome quiet, uses one
+  accent, and makes the editor and preview share the same typography and theme.
 
 ## Limitations and next steps
 
-- No multi-tab editing or split views beyond the editor/preview pane.
-- No search-and-replace across a workspace.
+- No multi-tab editing yet; tabs are Phase 1.
+- No search-and-replace across a workspace yet.
 - No Git integration or live file watching yet. External changes are detected
   when a save is attempted, not immediately.
 - Release packages are unsigned, so macOS and Windows show first-launch
-  warnings.
+  warnings. Signing is a release requirement.
 - Local preview images are limited to PNG/JPEG/GIF/WebP/SVG/AVIF/BMP/ICO files
-  under `$HOME`, `$DESKTOP`, or `$DOCUMENT`; remote images remain blocked by the CSP.
+  under `$HOME`, `$DESKTOP`, or `$DOCUMENT`; remote images remain blocked by the
+  CSP.
 - Syntax highlighting covers the bundled common languages; other fenced code
   blocks render as plain code.
-- Large documents are rendered in one pass; virtualized preview is future work.
+- Large documents are rendered in one pass; preview pausing is Phase 3.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow and
-[SECURITY.md](SECURITY.md) for vulnerability reporting.
+See [`docs/ROADMAP.md`](docs/ROADMAP.md) for the ordered plan and exit criteria.
+
+## Contributing
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the development workflow and
+[`SECURITY.md`](SECURITY.md) for vulnerability reporting. Design changes should
+start with `DESIGN.md` and `docs/UX.md`; behavior changes should start with
+`docs/PRODUCT.md`.
 
 ## License
 

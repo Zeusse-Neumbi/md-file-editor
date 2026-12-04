@@ -8,11 +8,15 @@ The repo uses a layered test strategy. Prefer the lowest layer that can prove th
 | Store and pure logic | Vitest | `npm test` | State transitions, errors, helpers |
 | Components | Vitest + Testing Library | `npm test` | Rendering and interaction |
 | Browser E2E | WebdriverIO Tauri browser mode | `npm run test:e2e` | Full renderer flow with mocked IPC |
+| Visual regression | agent-browser / screenshot diff | `docs/design/screenshots/` | Light/dark/narrow/welcome/palette/settings |
+| Accessibility | axe-core + manual | `npm run test:e2e` + manual | Roles, focus, contrast, keyboard |
+| Performance | benchmark script | `npm run check:perf` (planned) | Startup, typing, preview, search |
 | Desktop verification | Tauri MCP | manual / agent workflow | Real webview, screenshots, console, IPC |
 
-`npm run verify` runs lint, TypeScript, Vitest (145 tests), the IPC and version contracts, a
-production build, and the Rust checks (40 tests, clippy, fmt). `npm run test:e2e` adds 3 browser
-E2E specs and is required for renderer or user-flow changes.
+`npm run verify` runs lint, TypeScript, Vitest, the IPC and version contracts, a production build,
+and the Rust checks (clippy, fmt, tests). `npm run test:e2e` adds the browser E2E specs and is
+required for renderer or user-flow changes. The exact test counts change as the suite grows; do not
+hard-code them in docs or CI messages.
 
 ## Frontend tests
 
@@ -132,6 +136,85 @@ For a UI-affecting change:
 - [ ] Console shows no errors.
 - [ ] A screenshot is attached to the PR.
 - [ ] `npm run verify` passes.
+
+## Design-system tests
+
+The design contract is testable:
+
+- **Token contrast:** a Node script parses the token pairs and asserts WCAG 2.2 AA (4.5:1 body,
+  3:1 large/UI). It runs in CI so a color change cannot silently break accessibility.
+- **Visual regression:** screenshot the welcome, workspace, palette, settings, focus, and narrow
+  layouts in Paper and Graphite. Store them in `docs/design/screenshots/` and review the diff on UI
+  PRs.
+- **No raw colors:** a lint/check script fails if a component uses a raw hex value or a Tailwind
+  palette class (`gray-*`, `white`, `black`) instead of a semantic token.
+- **Prototype parity:** the OpenDesign prototype in `design/prototype/index.html` is a design
+  artifact; when `DESIGN.md` changes, update the prototype or note the intentional divergence.
+
+Current reference screenshots:
+
+- `docs/design/screenshots/prototype-workspace-light.png`
+- `docs/design/screenshots/prototype-workspace-dark.png`
+- `docs/design/screenshots/prototype-welcome.png`
+- `docs/design/screenshots/prototype-command-palette.png`
+- `docs/design/screenshots/prototype-settings.png`
+- `docs/design/screenshots/prototype-focus-mode.png`
+- `docs/design/screenshots/prototype-write-mode.png`
+- `docs/design/screenshots/prototype-narrow.png`
+
+## Accessibility tests
+
+- Run axe-core on the welcome, workspace, palette, settings, and conflict screens. Fail on serious
+  or critical violations.
+- Keyboard-only pass: every flow, including the file tree, tabs, palette, settings, and modals.
+- Screen-reader pass: VoiceOver (macOS), NVDA (Windows), Orca (Linux). Check save announcements,
+  conflict banners, palette result counts, and focus restore.
+- 200% zoom and OS font scaling: no clipping, no horizontal page scroll.
+- Reduced motion: no non-essential transitions.
+- Contrast: token script plus manual check of images/code themes.
+
+## Markdown fixture corpus
+
+Keep a shared fixture directory for the editor and preview:
+
+- GFM baseline: headings, emphasis, lists, tasks, tables, fences, quotes, links, images.
+- Frontmatter: valid, malformed, empty, with `---` inside a code fence.
+- Footnotes: references, definitions, missing definitions, duplicates.
+- Callouts: every alert type, nested Markdown, unknown type.
+- Math: inline, block, currency `$`, escaped `\$`, invalid TeX.
+- Mermaid: flowchart, sequence, invalid syntax, theme variables, HTML labels disabled.
+- XSS corpus: `<script>`, `onerror=`, `javascript:`, `style=`, `iframe`, `object`, `svg onload`,
+  `data:` URLs, class injection.
+- Large documents: 1 MB, 5 MB, 10 MB; one huge line; many small lines.
+
+Every new renderer adds at least one positive and one negative fixture.
+
+## Performance checks
+
+Measure with a repeatable script on a quiet machine:
+
+- Cold start to interactive.
+- First keystroke latency.
+- 10k-keystroke typing sample.
+- Preview render for 100 KB and 1 MB.
+- Workspace index and search for 1k/10k files.
+- Memory with 1/10 tabs.
+- Installer size and startup after a cold cache.
+
+Budgets are in `docs/ARCHITECTURE.md`. A regression over budget needs a written reason or a fix.
+
+## Cross-platform matrix
+
+Before a public release, smoke-test on:
+
+| Platform | Open/save | Watcher | Menus | Print/PDF | Window state | File associations |
+| --- | --- | --- | --- | --- | --- | --- |
+| macOS (Apple Silicon) | Required | Required | Required | Required | Required | Required |
+| Windows 11 | Required | Required | Required | Required | Required | Required |
+| Linux (GNOME/WebKitGTK) | Required | Required | Required | Required | Required | Required |
+| Linux (KDE/WebKitGTK) | Recommended | Recommended | Recommended | Recommended | Recommended | Recommended |
+
+Record the exact OS/webview versions in the release notes.
 
 ## Flaky tests
 

@@ -1,0 +1,1535 @@
+<!doctype html>
+<html lang="en" data-theme="paper">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <title>MD Editor — design prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet" />
+  <style>
+    /* ─────────────────────────────────────────────────────────────
+       MD Editor design prototype
+       Tokens follow DESIGN.md (OpenDesign warm-editorial adaptation).
+       ───────────────────────────────────────────────────────────── */
+    :root {
+      --canvas: #faf7f1;
+      --surface: #f2ece2;
+      --surface-raised: #fffdf8;
+      --surface-sunken: #f5efe5;
+      --text-primary: #201c18;
+      --text-secondary: #5f574e;
+      --text-tertiary: #6e6459;
+      --border: #e2d8ca;
+      --border-strong: #d2c3b1;
+      --accent: #a6532f;
+      --accent-hover: #8c4426;
+      --accent-soft: #f7ebe2;
+      --accent-contrast: #fffdf8;
+      --selection: rgba(166, 83, 47, 0.18);
+      --success: #4f7a56;
+      --warning: #a97425;
+      --danger: #b33a3a;
+      --code-bg: #f1e8db;
+      --code-border: #e4d8c7;
+      --focus-ring: rgba(166, 83, 47, 0.45);
+      --shadow-1: 0 1px 2px rgba(32, 28, 24, 0.05);
+      --shadow-2: 0 12px 32px rgba(32, 28, 24, 0.12);
+      --shadow-3: 0 24px 64px rgba(32, 28, 24, 0.18);
+      --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-prose: "Newsreader", "Iowan Old Style", Charter, Georgia, serif;
+      --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+      --header-h: 48px;
+      --tabs-h: 36px;
+      --status-h: 28px;
+      --sidebar-w: 264px;
+      --inspector-w: 280px;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --motion-fast: 120ms;
+      --motion-base: 180ms;
+      --motion-slow: 240ms;
+      --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    [data-theme="graphite"] {
+      --canvas: #171513;
+      --surface: #1e1b18;
+      --surface-raised: #26221e;
+      --surface-sunken: #141210;
+      --text-primary: #eae4da;
+      --text-secondary: #b3a99c;
+      --text-tertiary: #948a7d;
+      --border: #332e28;
+      --border-strong: #463e35;
+      --accent: #e09166;
+      --accent-hover: #f0a77c;
+      --accent-soft: #3a2a22;
+      --accent-contrast: #1a1512;
+      --selection: rgba(224, 145, 102, 0.22);
+      --success: #7fb08a;
+      --warning: #d6a85a;
+      --danger: #e07a7a;
+      --code-bg: #211d19;
+      --code-border: #3a342d;
+      --focus-ring: rgba(224, 145, 102, 0.5);
+      --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --shadow-2: 0 16px 36px rgba(0, 0, 0, 0.45);
+      --shadow-3: 0 28px 72px rgba(0, 0, 0, 0.55);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: var(--canvas);
+      color: var(--text-primary);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    ::selection { background: var(--selection); }
+    :focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+    .tree-row:focus-visible, .tab:focus-visible, .outline-item:focus-visible,
+    .settings-nav button:focus-visible, .palette-item:focus-visible {
+      outline-offset: -2px;
+    }
+    [hidden] { display: none !important; }
+
+    .icon { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    .icon-sm { width: 14px; height: 14px; }
+    .icon-lg { width: 20px; height: 20px; }
+
+    /* App shell */
+    .app {
+      height: 100vh;
+      display: grid;
+      grid-template-rows: var(--header-h) minmax(0, 1fr) var(--status-h);
+      background: var(--canvas);
+    }
+    .app-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 10px 0 14px;
+      background: var(--canvas);
+      border-bottom: 1px solid var(--border);
+      -webkit-app-region: drag;
+      user-select: none;
+    }
+    .app-header button { -webkit-app-region: no-drag; }
+    .brand {
+      width: 28px; height: 28px;
+      display: grid; place-items: center;
+      color: var(--accent);
+      flex: none;
+    }
+    .brand .icon { width: 22px; height: 22px; stroke-width: 1.6; }
+    .doc-context { min-width: 0; flex: 1; line-height: 1.2; }
+    .workspace-label {
+      font-size: 10px; font-weight: 600; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--text-tertiary);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .doc-title {
+      font-size: 13px; font-weight: 500; color: var(--text-primary);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+    .header-actions { display: flex; align-items: center; gap: 2px; }
+    .icon-btn {
+      width: 28px; height: 28px;
+      display: grid; place-items: center;
+      border: 0; border-radius: var(--radius-sm);
+      background: transparent; color: var(--text-secondary);
+      transition: background var(--motion-fast) var(--ease), color var(--motion-fast) var(--ease);
+    }
+    .icon-btn:hover { background: var(--surface); color: var(--text-primary); }
+    .icon-btn:active { background: var(--accent-soft); }
+    .icon-btn[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); }
+    .theme-btn .icon-moon { display: none; }
+    [data-theme="graphite"] .theme-btn .icon-sun { display: none; }
+    [data-theme="graphite"] .theme-btn .icon-moon { display: block; }
+
+    /* Workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr) var(--inspector-w);
+      min-height: 0;
+      overflow: hidden;
+    }
+    .workspace[data-sidebar="closed"] { grid-template-columns: 0 minmax(0, 1fr) var(--inspector-w); }
+    .workspace[data-sidebar="closed"] .sidebar { display: none; }
+    .workspace[data-inspector="closed"] { grid-template-columns: var(--sidebar-w) minmax(0, 1fr) 0; }
+    .workspace[data-inspector="closed"] .inspector { display: none; }
+    .workspace[data-sidebar="closed"][data-inspector="closed"] { grid-template-columns: 0 minmax(0, 1fr) 0; }
+
+    /* Sidebar */
+    .sidebar {
+      grid-column: 1;
+      display: flex; flex-direction: column; min-height: 0;
+      background: var(--surface); border-right: 1px solid var(--border);
+    }
+    .sidebar-head {
+      height: 40px; display: flex; align-items: center; gap: 6px;
+      padding: 0 8px 0 14px; flex: none;
+    }
+    .workspace-name { font-size: 12px; font-weight: 600; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sidebar-actions { display: flex; gap: 1px; }
+    .sidebar-actions .icon-btn { width: 24px; height: 24px; }
+    .filter {
+      margin: 0 10px 8px; height: 28px;
+      display: flex; align-items: center; gap: 6px;
+      padding: 0 8px; background: var(--surface-sunken);
+      border: 1px solid transparent; border-radius: var(--radius-sm);
+      color: var(--text-tertiary);
+    }
+    .filter:focus-within { border-color: var(--border-strong); background: var(--surface-raised); }
+    .filter .icon { width: 13px; height: 13px; }
+    .filter input {
+      flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
+      font-size: 12px; color: var(--text-primary);
+    }
+    .filter input::placeholder { color: var(--text-tertiary); }
+    .tree { flex: 1; overflow: auto; padding: 2px 6px 12px; }
+    .tree-group { margin: 0; padding: 0; list-style: none; }
+    .tree-group[hidden] { display: none; }
+    .tree-row {
+      width: 100%; height: 28px; display: flex; align-items: center; gap: 6px;
+      padding: 0 8px 0 6px; border: 0; border-radius: 6px;
+      background: transparent; color: var(--text-secondary);
+      font-size: 12.5px; text-align: left; position: relative;
+      transition: background var(--motion-fast) var(--ease), color var(--motion-fast) var(--ease);
+    }
+    .tree-row:hover { background: var(--surface-raised); color: var(--text-primary); }
+    .tree-row.active { background: var(--accent-soft); color: var(--text-primary); }
+    .tree-row.active::before {
+      content: ""; position: absolute; left: 0; top: 5px; bottom: 5px;
+      width: 2px; border-radius: 2px; background: var(--accent);
+    }
+    .tree-row .chev { width: 12px; height: 12px; color: var(--text-tertiary); transition: transform var(--motion-fast) var(--ease); }
+    .tree-row[aria-expanded="true"] .chev { transform: rotate(90deg); }
+    .tree-row .file-icon { color: var(--text-tertiary); }
+    .tree-row.active .file-icon { color: var(--accent); }
+    .tree-row .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tree-row .badge { font-size: 10px; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+    .tree-nest { padding-left: 14px; }
+    .sidebar-foot {
+      height: 30px; flex: none; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 12px; border-top: 1px solid var(--border);
+      font-size: 10.5px; color: var(--text-tertiary);
+    }
+
+    /* Document */
+    .document { grid-column: 2; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--canvas); }
+    .tabstrip {
+      height: var(--tabs-h); flex: none; display: flex; align-items: stretch;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+    }
+    .tabstrip::-webkit-scrollbar { display: none; }
+    .tab {
+      display: flex; align-items: center; gap: 7px;
+      padding: 0 10px 0 12px; min-width: 120px; max-width: 220px;
+      border: 0; border-right: 1px solid var(--border);
+      background: transparent; color: var(--text-secondary);
+      font-size: 12px; white-space: nowrap; position: relative;
+      transition: background var(--motion-fast) var(--ease), color var(--motion-fast) var(--ease);
+    }
+    .tab:hover { background: var(--surface-raised); color: var(--text-primary); }
+    .tab.active { background: var(--surface-raised); color: var(--text-primary); }
+    .tab.active::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: 0;
+      height: 2px; background: var(--accent);
+    }
+    .tab .tab-title { overflow: hidden; text-overflow: ellipsis; }
+    .tab .dirty { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
+    .tab .close {
+      width: 18px; height: 18px; display: grid; place-items: center;
+      border: 0; border-radius: 4px; background: transparent; color: var(--text-tertiary);
+      opacity: 0; flex: none;
+    }
+    .tab:hover .close, .tab.active .close { opacity: 1; }
+    .tab .close:hover { background: var(--surface-sunken); color: var(--text-primary); }
+    .tab-add {
+      width: 34px; flex: none; border: 0; background: transparent; color: var(--text-tertiary);
+      display: grid; place-items: center;
+    }
+    .tab-add:hover { background: var(--surface-raised); color: var(--text-primary); }
+
+    .panes { flex: 1; display: flex; min-height: 0; position: relative; }
+    .editor-pane, .preview-pane { min-width: 0; overflow: auto; scrollbar-gutter: stable; }
+    .editor-pane { flex: 1.1; }
+    .preview-pane { flex: 1; border-left: 1px solid var(--border); }
+    .split-handle {
+      width: 1px; flex: none; background: var(--border); position: relative;
+      cursor: col-resize; z-index: 2;
+    }
+    .split-handle::after {
+      content: ""; position: absolute; top: 0; bottom: 0; left: -4px; right: -4px;
+    }
+    .split-handle:hover, .split-handle:focus-visible { background: var(--accent); }
+    .panes[data-mode="write"] .preview-pane,
+    .panes[data-mode="write"] .split-handle { display: none; }
+    .panes[data-mode="read"] .editor-pane,
+    .panes[data-mode="read"] .split-handle { display: none; }
+    .panes[data-mode="read"] .preview-pane { border-left: 0; }
+
+    /* Editor typography */
+    .editor-inner {
+      max-width: 76ch; margin: 0 auto;
+      padding: 40px 48px 40vh;
+      font-family: var(--font-prose); font-size: 17px; line-height: 1.7;
+      color: var(--text-primary);
+    }
+    .ed-line { margin: 0 0 0.35em; white-space: pre-wrap; }
+    .ed-line + .ed-line { margin-top: 0.35em; }
+    .ed-h1 { font-size: 2em; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 0.5em; }
+    .ed-h2 { font-size: 1.55em; line-height: 1.25; font-weight: 600; letter-spacing: -0.015em; margin: 1.4em 0 0.45em; }
+    .ed-h3 { font-size: 1.3em; line-height: 1.3; font-weight: 600; margin: 1.2em 0 0.35em; }
+    .ed-p { font-size: 1em; }
+    .ed-muted { color: var(--text-secondary); }
+    .md-marker { color: var(--text-tertiary); font-family: var(--font-mono); font-size: 0.86em; }
+    .ed-h1 .md-marker, .ed-h2 .md-marker, .ed-h3 .md-marker { color: var(--text-tertiary); font-weight: 400; }
+    .ed-strong { font-weight: 600; }
+    .ed-em { font-style: italic; }
+    .ed-link { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); text-underline-offset: 2px; }
+    .ed-code {
+      font-family: var(--font-mono); font-size: 0.84em;
+      background: var(--code-bg); border: 1px solid var(--code-border);
+      border-radius: 4px; padding: 1px 4px;
+    }
+    .ed-blockquote {
+      border-left: 3px solid var(--accent-soft); padding: 0.1em 0 0.1em 0.9em;
+      color: var(--text-secondary); font-style: italic; margin: 0.8em 0;
+    }
+    .ed-list { margin: 0.2em 0 0.6em; padding-left: 1.4em; }
+    .ed-list li { margin: 0.15em 0; }
+    .ed-task { list-style: none; margin-left: -1.25em; display: flex; align-items: flex-start; gap: 7px; }
+    .ed-task.done { color: var(--text-secondary); }
+    .task-check {
+      width: 15px; height: 15px; flex: none; display: inline-flex; align-items: center; justify-content: center;
+      margin-top: 4px; border: 1.5px solid var(--border-strong); border-radius: 4px;
+      background: transparent; color: var(--accent-contrast); font-family: var(--font-ui);
+      font-size: 10px; line-height: 1;
+    }
+    .task-check.checked { background: var(--accent); border-color: var(--accent); }
+    .ed-codeblock {
+      margin: 1em 0; padding: 14px 16px;
+      background: var(--code-bg); border: 1px solid var(--code-border);
+      border-radius: var(--radius-md); overflow: auto;
+    }
+    .ed-codeblock .lang {
+      display: block; font-family: var(--font-mono); font-size: 10px;
+      letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-tertiary);
+      margin-bottom: 8px;
+    }
+    .ed-codeblock-pre { margin: 0; padding: 0; overflow: visible; font-size: 12.5px; line-height: 1.6; }
+    .ed-codeblock code {
+      font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6;
+      white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-primary);
+    }
+    .ed-table { width: 100%; border-collapse: collapse; margin: 1em 0; font-size: 0.9em; }
+    .ed-table th, .ed-table td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; }
+    .ed-table th { font-family: var(--font-ui); font-size: 0.72em; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); font-weight: 600; }
+    .ed-callout {
+      border-left: 3px solid var(--accent); background: var(--accent-soft);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      padding: 10px 14px; margin: 1em 0; font-size: 0.92em;
+    }
+    .ed-callout .callout-title { font-family: var(--font-ui); font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; font-weight: 600; color: var(--accent); }
+    .ed-footnote { font-size: 0.82em; color: var(--text-secondary); border-top: 1px solid var(--border); padding-top: 8px; margin-top: 1.2em; }
+    .ed-empty { color: var(--text-tertiary); font-family: var(--font-prose); font-size: 18px; }
+
+    /* Preview typography */
+    .preview-inner {
+      max-width: 68ch; margin: 0 auto;
+      padding: 40px 48px 80px;
+      font-family: var(--font-prose); font-size: 18px; line-height: 1.72;
+      color: var(--text-primary);
+    }
+    .preview-inner > :first-child { margin-top: 0; }
+    .preview-inner h1, .preview-inner h2, .preview-inner h3 { scroll-margin-top: 16px; }
+    .preview-inner h1, .preview-inner h2, .preview-inner h3, .preview-inner h4 {
+      font-family: var(--font-prose); font-weight: 600; color: var(--text-primary);
+    }
+    .preview-inner h1 { font-size: 2em; line-height: 1.2; letter-spacing: -0.02em; margin: 0 0 0.4em; }
+    .preview-inner h2 { font-size: 1.55em; line-height: 1.25; letter-spacing: -0.015em; margin: 1.5em 0 0.45em; }
+    .preview-inner h3 { font-size: 1.28em; line-height: 1.3; margin: 1.3em 0 0.35em; }
+    .preview-inner p { margin: 0 0 0.9em; }
+    .preview-inner a { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); text-underline-offset: 2px; }
+    .preview-inner a:hover { text-decoration-color: var(--accent); }
+    .preview-inner strong { font-weight: 600; }
+    .preview-inner em { font-style: italic; }
+    .preview-inner code {
+      font-family: var(--font-mono); font-size: 0.82em;
+      background: var(--code-bg); border: 1px solid var(--code-border);
+      border-radius: 4px; padding: 1px 4px;
+    }
+    .preview-code {
+      margin: 1.1em 0; overflow: hidden;
+      background: var(--code-bg); border: 1px solid var(--code-border);
+      border-radius: var(--radius-md);
+    }
+    .preview-code .code-lang {
+      font-family: var(--font-mono); font-size: 10px;
+      letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-tertiary);
+      padding: 10px 16px 0;
+    }
+    .preview-inner pre { margin: 0; padding: 8px 16px 14px; overflow: auto; background: transparent; border: 0; border-radius: 0; font-size: 13px; line-height: 1.6; }
+    .preview-inner pre code { background: transparent; border: 0; padding: 0; font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .preview-inner blockquote {
+      margin: 1.1em 0; padding: 0.1em 0 0.1em 1em;
+      border-left: 3px solid var(--accent-soft); color: var(--text-secondary);
+      font-style: italic;
+    }
+    .preview-inner ul, .preview-inner ol { margin: 0.3em 0 0.9em; padding-left: 1.4em; }
+    .preview-inner li { margin: 0.2em 0; }
+    .preview-inner .task-list { list-style: none; padding-left: 0; }
+    .preview-inner .task-list li { display: flex; align-items: flex-start; gap: 9px; }
+    .preview-inner .task-list .task-check { margin-top: 6px; }
+    .preview-inner .task-list li.done { color: var(--text-secondary); }
+    .preview-inner table { width: 100%; border-collapse: collapse; margin: 1.1em 0; font-size: 0.9em; }
+    .preview-inner th, .preview-inner td { border: 1px solid var(--border); padding: 7px 11px; text-align: left; }
+    .preview-inner th { font-family: var(--font-ui); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-tertiary); font-weight: 600; }
+    .preview-inner hr { border: 0; border-top: 1px solid var(--border); margin: 1.6em 0; }
+    .preview-inner .callout {
+      margin: 1.2em 0; padding: 11px 14px;
+      border-left: 3px solid var(--accent); background: var(--accent-soft);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      font-size: 0.92em;
+    }
+    .preview-inner .callout-title {
+      display: flex; align-items: center; gap: 6px;
+      font-family: var(--font-ui); font-size: 11px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.07em; color: var(--accent);
+      margin-bottom: 4px;
+    }
+    .preview-inner .footnotes {
+      margin-top: 2em; padding-top: 10px; border-top: 1px solid var(--border);
+      font-size: 0.8em; color: var(--text-secondary);
+    }
+    .preview-inner .footnotes a { color: var(--accent); }
+    .preview-empty { color: var(--text-tertiary); font-family: var(--font-ui); font-size: 13px; text-align: center; margin-top: 40px; }
+
+    /* Inspector */
+    .inspector { grid-column: 3; display: flex; flex-direction: column; min-height: 0; background: var(--surface); border-left: 1px solid var(--border); }
+    .inspector-tabs { height: 36px; flex: none; display: flex; border-bottom: 1px solid var(--border); padding: 0 8px; }
+    .inspector-tab {
+      border: 0; background: transparent; color: var(--text-secondary);
+      font-size: 11px; font-weight: 500; letter-spacing: 0.03em;
+      padding: 0 10px; position: relative;
+    }
+    .inspector-tab:hover { color: var(--text-primary); }
+    .inspector-tab.active { color: var(--text-primary); }
+    .inspector-tab.active::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 2px; background: var(--accent); }
+    .inspector-scroll { flex: 1; overflow: auto; }
+    .outline { padding: 8px 6px; }
+    .outline-label { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-tertiary); padding: 6px 10px 4px; font-weight: 600; }
+    .outline-item {
+      width: 100%; min-height: 28px; display: flex; align-items: center;
+      border: 0; background: transparent; color: var(--text-secondary);
+      font-size: 12px; text-align: left; padding: 4px 10px; border-radius: 5px;
+      position: relative;
+    }
+    .outline-item:hover { background: var(--surface-raised); color: var(--text-primary); }
+    .outline-item.active { color: var(--text-primary); background: var(--accent-soft); }
+    .outline-item.active::before { content: ""; position: absolute; left: 0; top: 5px; bottom: 5px; width: 2px; background: var(--accent); border-radius: 2px; }
+    .outline-item[data-level="2"] { padding-left: 24px; }
+    .outline-item[data-level="3"] { padding-left: 38px; }
+    .inspector-section { border-top: 1px solid var(--border); padding: 12px 16px; }
+    .inspector-section h3 { margin: 0 0 8px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-tertiary); font-weight: 600; }
+    .stat-row { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; padding: 3px 0; color: var(--text-secondary); }
+    .stat-row strong { color: var(--text-primary); font-weight: 500; font-variant-numeric: tabular-nums; }
+    .inspector-toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-secondary); }
+    .switch { width: 30px; height: 17px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface-sunken); position: relative; flex: none; }
+    .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 11px; height: 11px; border-radius: 50%; background: var(--text-tertiary); transition: transform var(--motion-fast) var(--ease), background var(--motion-fast) var(--ease); }
+    .switch[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
+    .switch[aria-checked="true"]::after { transform: translateX(13px); background: var(--accent-contrast); }
+
+    /* Status bar */
+    .statusbar {
+      display: flex; align-items: center; gap: 14px;
+      padding: 0 12px; background: var(--surface); border-top: 1px solid var(--border);
+      font-size: 11px; color: var(--text-secondary); user-select: none;
+      white-space: nowrap; overflow: hidden;
+    }
+    .statusbar .spacer { flex: 1; }
+    .save-state { display: flex; align-items: center; gap: 6px; }
+    .save-state .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); }
+    .status-sep { color: var(--border-strong); }
+    .seg { display: flex; align-items: center; gap: 1px; background: var(--surface-sunken); border-radius: 6px; padding: 2px; }
+    .seg button {
+      border: 0; background: transparent; color: var(--text-secondary);
+      font-size: 10.5px; height: 20px; padding: 0 8px; border-radius: 4px;
+    }
+    .seg button:hover { color: var(--text-primary); }
+    .seg button.active { background: var(--surface-raised); color: var(--text-primary); box-shadow: var(--shadow-1); }
+    .status-kbd { font-family: var(--font-mono); font-size: 10px; color: var(--text-tertiary); }
+
+    /* Welcome */
+    .welcome {
+      position: fixed; inset: 0; z-index: 20;
+      display: grid; place-items: center;
+      background: var(--canvas);
+      overflow: auto;
+    }
+    .welcome-card { width: min(720px, calc(100vw - 48px)); padding: 48px 0; text-align: center; }
+    .welcome-mark { color: var(--accent); width: 44px; height: 44px; margin: 0 auto 22px; display: block; }
+    .welcome h1 {
+      font-family: var(--font-prose); font-weight: 500; font-size: 34px;
+      line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 10px;
+    }
+    .welcome-sub { color: var(--text-secondary); font-size: 15px; max-width: 52ch; margin: 0 auto 28px; line-height: 1.55; }
+    .welcome-actions { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      height: 32px; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 0 12px; border-radius: var(--radius-sm); border: 1px solid transparent;
+      font-size: 12px; font-weight: 500; transition: background var(--motion-fast) var(--ease), border-color var(--motion-fast) var(--ease), color var(--motion-fast) var(--ease);
+    }
+    .btn-primary { background: var(--accent); color: var(--accent-contrast); }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary { background: var(--surface-raised); border-color: var(--border-strong); color: var(--text-primary); }
+    .btn-secondary:hover { background: var(--surface); }
+    .btn-ghost { background: transparent; color: var(--text-secondary); }
+    .btn-ghost:hover { background: var(--surface); color: var(--text-primary); }
+    .recent {
+      width: min(560px, 100%); margin: 34px auto 0; text-align: left;
+    }
+    .recent-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--text-tertiary); font-weight: 600; margin-bottom: 6px; }
+    .recent-row {
+      width: 100%; display: flex; align-items: center; gap: 10px;
+      padding: 9px 8px; border: 0; border-top: 1px solid var(--border);
+      background: transparent; text-align: left; color: var(--text-primary);
+      border-radius: 0;
+    }
+    .recent-row:last-child { border-bottom: 1px solid var(--border); }
+    .recent-row:hover { background: var(--surface); }
+    .recent-row .file-icon { color: var(--text-tertiary); }
+    .recent-row .recent-name { font-size: 13px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .recent-row .recent-path { font-size: 11px; color: var(--text-tertiary); }
+    .recent-row .recent-time { font-size: 11px; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+    .welcome-foot { margin-top: 24px; font-size: 11.5px; color: var(--text-tertiary); display: flex; align-items: center; justify-content: center; gap: 6px; }
+    .welcome-foot .icon { width: 13px; height: 13px; }
+    .welcome-guide { margin-top: 18px; font-size: 12px; }
+    .welcome-guide a { color: var(--accent); text-underline-offset: 2px; }
+
+    /* Overlays */
+    .overlay {
+      position: fixed; inset: 0; z-index: 30;
+      display: flex; justify-content: center; align-items: flex-start;
+      padding: 14vh 16px 16px;
+      background: rgba(20, 18, 16, 0.38);
+    }
+    [data-theme="graphite"] .overlay { background: rgba(0, 0, 0, 0.55); }
+    .palette {
+      width: min(640px, 100%); max-height: min(520px, 76vh);
+      display: flex; flex-direction: column; overflow: hidden;
+      background: var(--surface-raised); border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg); box-shadow: var(--shadow-3);
+    }
+    .palette-input {
+      height: 52px; flex: none; display: flex; align-items: center; gap: 10px;
+      padding: 0 16px; border-bottom: 1px solid var(--border);
+      color: var(--text-tertiary);
+    }
+    .palette-input input {
+      flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
+      font-size: 16px; color: var(--text-primary);
+    }
+    .palette-input input::placeholder { color: var(--text-tertiary); }
+    .palette-list { overflow: auto; padding: 6px; }
+    .palette-group { font-size: 10px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--text-tertiary); font-weight: 600; padding: 10px 10px 5px; }
+    .palette-item {
+      width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px;
+      padding: 0 10px; border: 0; border-radius: 7px;
+      background: transparent; color: var(--text-primary); text-align: left;
+      position: relative;
+    }
+    .palette-item:hover, .palette-item.active { background: var(--accent-soft); }
+    .palette-item.active::before { content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 2px; border-radius: 2px; background: var(--accent); }
+    .palette-item .icon { color: var(--text-secondary); }
+    .palette-item.active .icon { color: var(--accent); }
+    .palette-item .palette-title { font-size: 13px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .palette-item .palette-sub { font-size: 11px; color: var(--text-tertiary); }
+    .palette-item .kbd {
+      font-family: var(--font-mono); font-size: 10px; color: var(--text-tertiary);
+      border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px;
+      background: var(--surface); flex: none;
+    }
+    .palette-footer {
+      height: 32px; flex: none; display: flex; align-items: center; gap: 14px;
+      padding: 0 12px; border-top: 1px solid var(--border);
+      font-size: 10.5px; color: var(--text-tertiary);
+    }
+    .palette-footer .kbd { font-family: var(--font-mono); font-size: 10px; }
+
+    /* Settings */
+    #settingsOverlay { align-items: center; padding: 24px; }
+    .settings {
+      width: min(760px, 100%); height: min(560px, 82vh);
+      display: grid; grid-template-columns: 180px minmax(0, 1fr);
+      overflow: hidden; background: var(--surface-raised);
+      border: 1px solid var(--border-strong); border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-3);
+    }
+    .settings-nav { background: var(--surface); border-right: 1px solid var(--border); padding: 10px 8px; }
+    .settings-nav h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-tertiary); padding: 6px 8px 10px; margin: 0; font-weight: 600; }
+    .settings-nav button {
+      width: 100%; height: 30px; display: flex; align-items: center; gap: 8px;
+      padding: 0 8px; border: 0; border-radius: 5px;
+      background: transparent; color: var(--text-secondary); font-size: 12px; text-align: left;
+    }
+    .settings-nav button:hover { background: var(--surface-raised); color: var(--text-primary); }
+    .settings-nav button.active { background: var(--accent-soft); color: var(--text-primary); }
+    .settings-body { overflow: auto; padding: 24px 28px 32px; }
+    .settings-section[hidden] { display: none; }
+    .settings-section h1 { font-family: var(--font-prose); font-size: 22px; font-weight: 600; margin: 0 0 4px; letter-spacing: -0.01em; }
+    .settings-section .lede { color: var(--text-secondary); font-size: 12px; margin: 0 0 18px; }
+    .setting-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; padding: 13px 0; border-top: 1px solid var(--border); }
+    .setting-label { font-size: 13px; font-weight: 500; }
+    .setting-help { font-size: 11.5px; color: var(--text-tertiary); margin-top: 2px; line-height: 1.4; }
+    .setting-control { flex: none; display: flex; align-items: center; gap: 6px; }
+    .radio-group { display: flex; gap: 2px; background: var(--surface-sunken); border-radius: 6px; padding: 2px; }
+    .radio-group button { border: 0; background: transparent; color: var(--text-secondary); font-size: 11px; height: 24px; padding: 0 9px; border-radius: 4px; }
+    .radio-group button.active { background: var(--surface-raised); color: var(--text-primary); box-shadow: var(--shadow-1); }
+    .settings-input {
+      height: 30px; width: 160px; border: 1px solid var(--border-strong);
+      border-radius: 5px; background: var(--surface); color: var(--text-primary);
+      padding: 0 8px; font-size: 12px;
+    }
+    .settings-footer { display: flex; justify-content: flex-end; gap: 8px; padding-top: 18px; }
+
+    /* Toast */
+    .toast {
+      position: fixed; right: 16px; bottom: 40px; z-index: 50;
+      display: flex; align-items: center; gap: 8px;
+      min-width: 220px; max-width: 360px; padding: 10px 12px;
+      background: var(--surface-raised); border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md); box-shadow: var(--shadow-2);
+      font-size: 12px; color: var(--text-primary);
+      animation: toast-in var(--motion-base) var(--ease);
+    }
+    .toast .icon { color: var(--success); }
+    .toast.error .icon { color: var(--danger); }
+    @keyframes toast-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Focus mode */
+    body.focus-mode .app { grid-template-rows: minmax(0, 1fr) 0; }
+    body.focus-mode .app-header,
+    body.focus-mode .tabstrip,
+    body.focus-mode .sidebar,
+    body.focus-mode .inspector,
+    body.focus-mode .statusbar,
+    body.focus-mode .preview-pane,
+    body.focus-mode .split-handle { display: none; }
+    body.focus-mode .workspace { grid-template-columns: 0 minmax(0, 1fr) 0; }
+    body.focus-mode .editor-inner { max-width: 68ch; padding-top: 12vh; }
+    body.focus-mode .editor-pane { overflow: auto; }
+    body.focus-mode::after {
+      content: "Focus mode · Esc to exit";
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      padding: 5px 10px;
+      background: var(--surface-raised); border: 1px solid var(--border);
+      border-radius: 999px; box-shadow: var(--shadow-1);
+      font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--text-tertiary); pointer-events: none;
+    }
+
+    /* Responsive */
+    @media (max-width: 1240px) {
+      .workspace { grid-template-columns: 248px minmax(0, 1fr) 0; }
+      .inspector { display: none; }
+      .workspace[data-sidebar="closed"] { grid-template-columns: 0 minmax(0, 1fr) 0; }
+    }
+    @media (max-width: 1100px) {
+      .statusbar .status-optional { display: none; }
+    }
+    @media (max-width: 900px) {
+      .workspace { grid-template-columns: 0 minmax(0, 1fr) 0; }
+      .sidebar { display: none; }
+      .panes { flex-direction: column; }
+      .preview-pane { border-left: 0; border-top: 1px solid var(--border); }
+      .app-header { padding-left: 10px; }
+      .doc-context .workspace-label { display: none; }
+      .statusbar .status-optional { display: none; }
+      .editor-inner, .preview-inner { padding-left: 24px; padding-right: 24px; }
+      .welcome h1 { font-size: 28px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-mark" viewBox="0 0 24 24">
+        <path d="M6 3.5h8.5L19 8v12.5H6z" />
+        <path d="M14.5 3.5V8H19" />
+        <path d="M9.5 12.2h5.6M9.5 15.4h4M9.5 18.2h5.6" />
+      </symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 3.5 3.5"/></symbol>
+      <symbol id="i-command" viewBox="0 0 24 24"><path d="M9 6.5a2.5 2.5 0 1 0-2.5 2.5H9m0-2.5v11m0-11h6m-6 11a2.5 2.5 0 1 1-2.5-2.5H9m6-8.5a2.5 2.5 0 1 1 2.5 2.5H15m0-2.5v11m0-11h-6m6 11a2.5 2.5 0 1 0 2.5-2.5H15"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.12 2.12-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1 1.55V20h-3v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.88.34l-.06.06-2.12-2.12.06-.06A1.7 1.7 0 0 0 7.1 15a1.7 1.7 0 0 0-1.55-1H5v-3h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.12-2.12.06.06a1.7 1.7 0 0 0 1.88.34 1.7 1.7 0 0 0 1-1.55V4h3v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.88-.34l.06-.06 2.12 2.12-.06.06A1.7 1.7 0 0 0 18.1 9a1.7 1.7 0 0 0 1.55 1H20v3h-.09a1.7 1.7 0 0 0-1.55 1Z"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.4A8.5 8.5 0 0 1 9.6 4a8.5 8.5 0 1 0 10.4 10.4Z"/></symbol>
+      <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+      <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+      <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5Z"/></symbol>
+      <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14.5 3.5V8H19"/></symbol>
+      <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-panel-left" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+      <symbol id="i-panel-right" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+      <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5Z"/><path d="M4 5.5v16"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.5v.5"/></symbol>
+      <symbol id="i-focus" viewBox="0 0 24 24"><path d="M8 4H5a1 1 0 0 0-1 1v3M16 4h3a1 1 0 0 1 1 1v3M8 20H5a1 1 0 0 1-1-1v-3M16 20h3a1 1 0 0 0 1-1v-3"/><circle cx="12" cy="12" r="2.5"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5.5c0 4.2 2.8 7.4 7 9.5 4.2-2.1 7-5.3 7-9.5V6Z"/><path d="m9 12 2 2 4-4"/></symbol>
+      <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M10 10h.01M13 10h.01M16 10h.01M7 13h.01M10 13h.01M13 13h.01M16 13h.01M8 16h8"/></symbol>
+      <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="app">
+    <header class="app-header" data-od-id="header">
+      <div class="brand" aria-hidden="true"><svg class="icon"><use href="#i-mark"/></svg></div>
+      <div class="doc-context">
+        <div class="workspace-label" id="workspaceLabel">notes / docs</div>
+        <div class="doc-title" id="docTitle">Release checklist.md</div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" type="button" aria-label="Search workspace" title="Search workspace (⌘⇧F)" data-action="search">
+          <svg class="icon"><use href="#i-search"/></svg>
+        </button>
+        <button class="icon-btn" type="button" aria-label="Command palette" title="Command palette (⌘⇧P)" data-action="palette">
+          <svg class="icon"><use href="#i-command"/></svg>
+        </button>
+        <button class="icon-btn" type="button" aria-label="Settings" title="Settings (⌘,)" data-action="settings">
+          <svg class="icon"><use href="#i-settings"/></svg>
+        </button>
+        <button class="icon-btn theme-btn" type="button" id="themeToggle" aria-label="Switch to dark theme" title="Toggle theme">
+          <svg class="icon icon-sun"><use href="#i-sun"/></svg>
+          <svg class="icon icon-moon"><use href="#i-moon"/></svg>
+        </button>
+        <button class="icon-btn" type="button" aria-label="More actions" title="More actions" data-action="more">
+          <svg class="icon"><use href="#i-more"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace" id="workspace" data-sidebar="open" data-inspector="open">
+      <aside class="sidebar" data-od-id="sidebar">
+        <div class="sidebar-head">
+          <div class="workspace-name">notes</div>
+          <div class="sidebar-actions">
+            <button class="icon-btn" type="button" aria-label="New file" title="New file (⌘N)" data-action="new-file"><svg class="icon icon-sm"><use href="#i-plus"/></svg></button>
+            <button class="icon-btn" type="button" aria-label="Collapse sidebar" title="Collapse sidebar (⌘\\)" data-action="toggle-sidebar"><svg class="icon icon-sm"><use href="#i-panel-left"/></svg></button>
+          </div>
+        </div>
+        <label class="filter">
+          <svg class="icon"><use href="#i-search"/></svg>
+          <input id="fileFilter" type="search" placeholder="Filter files" aria-label="Filter files" />
+        </label>
+        <nav class="tree" role="tree" aria-label="Workspace files" id="fileTree">
+          <div class="tree-group" role="group">
+            <button class="tree-row active" type="button" role="treeitem" aria-current="page" data-file="Release checklist.md">
+              <svg class="icon icon-sm file-icon"><use href="#i-file"/></svg>
+              <span class="label">Release checklist.md</span>
+              
+            </button>
+            <button class="tree-row" type="button" role="treeitem" data-file="Welcome to MD Editor.md">
+              <svg class="icon icon-sm file-icon"><use href="#i-file"/></svg>
+              <span class="label">Welcome to MD Editor.md</span>
+            </button>
+            <button class="tree-row" type="button" role="treeitem" data-file="Typography notes.md">
+              <svg class="icon icon-sm file-icon"><use href="#i-file"/></svg>
+              <span class="label">Typography notes.md</span>
+            </button>
+            <button class="tree-row" type="button" role="treeitem" data-dir="guides" aria-expanded="true">
+              <svg class="icon icon-sm chev"><use href="#i-chev"/></svg>
+              <svg class="icon icon-sm file-icon"><use href="#i-folder"/></svg>
+              <span class="label">guides</span>
+              <span class="badge">3</span>
+            </button>
+            <div class="tree-group tree-nest" role="group">
+              <button class="tree-row" type="button" role="treeitem" data-file="Markdown syntax.md">
+                <svg class="icon icon-sm file-icon"><use href="#i-file"/></svg>
+                <span class="label">Markdown syntax.md</span>
+              </button>
+              <button class="tree-row" type="button" role="treeitem" data-file="Keyboard shortcuts.md">
+                <svg class="icon icon-sm file-icon"><use href="#i-file"/></svg>
+                <span class="label">Keyboard shortcuts.md</span>
+              </button>
+              <button class="tree-row" type="button" role="treeitem" data-file="Exporting.md">
+                <svg class="icon icon-sm file-icon"><use href="#i-file"/></svg>
+                <span class="label">Exporting.md</span>
+              </button>
+            </div>
+            <button class="tree-row" type="button" role="treeitem" data-dir="journal" aria-expanded="false">
+              <svg class="icon icon-sm chev"><use href="#i-chev"/></svg>
+              <svg class="icon icon-sm file-icon"><use href="#i-folder"/></svg>
+              <span class="label">journal</span>
+              <span class="badge">8</span>
+            </button>
+            <div class="tree-group tree-nest" role="group" hidden>
+              <button class="tree-row" type="button" role="treeitem" data-file="2026-12-04.md">
+                <svg class="icon icon-sm file-icon"><use href="#i-file"/></svg>
+                <span class="label">2026-12-04.md</span>
+              </button>
+              <button class="tree-row" type="button" role="treeitem" data-file="2026-12-03.md">
+                <svg class="icon icon-sm file-icon"><use href="#i-file"/></svg>
+                <span class="label">2026-12-03.md</span>
+              </button>
+            </div>
+            <button class="tree-row" type="button" role="treeitem" data-file="Scratch.md">
+              <svg class="icon icon-sm file-icon"><use href="#i-file"/></svg>
+              <span class="label">Scratch.md</span>
+            </button>
+          </div>
+        </nav>
+        <div class="sidebar-foot"><span>12 files</span><span>Markdown</span></div>
+      </aside>
+
+      <main class="document" data-od-id="document">
+        <div class="tabstrip" role="tablist" aria-label="Open documents">
+          <button class="tab active" type="button" role="tab" aria-selected="true" data-tab="Release checklist.md">
+            <span class="dirty" aria-hidden="true"></span>
+            <span class="tab-title">Release checklist.md</span>
+            <span class="close" role="button" aria-label="Close Release checklist.md" tabindex="0"><svg class="icon icon-sm"><use href="#i-x"/></svg></span>
+          </button>
+          <button class="tab" type="button" role="tab" aria-selected="false" data-tab="Welcome to MD Editor.md">
+            <span class="tab-title">Welcome to MD Editor.md</span>
+            <span class="close" role="button" aria-label="Close Welcome to MD Editor.md" tabindex="0"><svg class="icon icon-sm"><use href="#i-x"/></svg></span>
+          </button>
+          <button class="tab" type="button" role="tab" aria-selected="false" data-tab="Typography notes.md">
+            <span class="tab-title">Typography notes.md</span>
+            <span class="close" role="button" aria-label="Close Typography notes.md" tabindex="0"><svg class="icon icon-sm"><use href="#i-x"/></svg></span>
+          </button>
+          <button class="tab-add" type="button" aria-label="New document" title="New document (⌘N)" data-action="new-file"><svg class="icon icon-sm"><use href="#i-plus"/></svg></button>
+        </div>
+
+        <div class="panes" id="panes" data-mode="split">
+          <section class="editor-pane" aria-label="Markdown editor">
+            <div class="editor-inner" id="editorInner">
+              <div class="ed-line ed-h1"><span class="md-marker"># </span>Release checklist</div>
+              <div class="ed-line ed-p ed-muted">A small desktop editor for people who write in Markdown all day.</div>
+              <div class="ed-line ed-blockquote"><span class="md-marker">&gt; </span>Files stay local. The preview is sanitized before rendering.</div>
+              <div class="ed-line ed-h2"><span class="md-marker">## </span>This week</div>
+              <ul class="ed-list">
+                <li class="ed-task done"><span class="task-check checked" aria-hidden="true">✓</span> <span class="md-marker">[x] </span>Split-pane live preview</li>
+                <li class="ed-task done"><span class="task-check checked" aria-hidden="true">✓</span> <span class="md-marker">[x] </span>Autosave after 1.5 seconds</li>
+                <li class="ed-task"><span class="task-check" aria-hidden="true"></span> <span class="md-marker">[ ] </span>Publish signed installers</li>
+              </ul>
+              <div class="ed-line ed-h2"><span class="md-marker">## </span>Code</div>
+              <div class="ed-codeblock">
+                <span class="lang">typescript</span>
+                <pre class="ed-codeblock-pre"><code>const doc = await openFile(path);
+console.log(doc.content);</code></pre>
+              </div>
+              <div class="ed-line ed-h2"><span class="md-marker">## </span>Shortcuts</div>
+              <table class="ed-table">
+                <thead><tr><th>Shortcut</th><th>Action</th></tr></thead>
+                <tbody>
+                  <tr><td><span class="ed-code">⌘S</span></td><td>Save</td></tr>
+                  <tr><td><span class="ed-code">⌘⇧P</span></td><td>Command palette</td></tr>
+                  <tr><td><span class="ed-code">⌘⇧F</span></td><td>Search workspace</td></tr>
+                </tbody>
+              </table>
+              <div class="ed-callout">
+                <div class="callout-title">Note</div>
+                The editor and preview share the same theme tokens. The page is the product.
+              </div>
+              <div class="ed-line ed-p">Local-first by default.<sup class="md-marker">[1]</sup></div>
+              <div class="ed-footnote"><span class="md-marker">[1]: </span>No account, no telemetry, plain Markdown files.</div>
+            </div>
+          </section>
+
+          <div class="split-handle" role="separator" aria-orientation="vertical" aria-label="Resize editor and preview" tabindex="0"></div>
+
+          <section class="preview-pane" aria-label="Preview">
+            <article class="preview-inner" id="previewInner">
+              <h1>Release checklist</h1>
+              <p>A small desktop editor for people who write in Markdown all day.</p>
+              <blockquote>Files stay local. The preview is sanitized before rendering.</blockquote>
+              <h2>This week</h2>
+              <ul class="task-list">
+                <li class="done"><span class="task-check checked" aria-hidden="true">✓</span><span>Split-pane live preview</span></li>
+                <li class="done"><span class="task-check checked" aria-hidden="true">✓</span><span>Autosave after 1.5 seconds</span></li>
+                <li><span class="task-check" aria-hidden="true"></span><span>Publish signed installers</span></li>
+              </ul>
+              <h2>Code</h2>
+              <div class="preview-code">
+                <div class="code-lang">typescript</div>
+                <pre><code>const doc = await openFile(path);
+console.log(doc.content);</code></pre>
+              </div>
+              <h2>Shortcuts</h2>
+              <table>
+                <thead><tr><th>Shortcut</th><th>Action</th></tr></thead>
+                <tbody>
+                  <tr><td><code>⌘S</code></td><td>Save</td></tr>
+                  <tr><td><code>⌘⇧P</code></td><td>Command palette</td></tr>
+                  <tr><td><code>⌘⇧F</code></td><td>Search workspace</td></tr>
+                </tbody>
+              </table>
+              <div class="callout">
+                <div class="callout-title">Note</div>
+                <p>The editor and preview share the same theme tokens. The page is the product.</p>
+              </div>
+              <p>Local-first by default.<sup><a href="#fn1" id="ref1">1</a></sup></p>
+              <div class="footnotes" id="fn1"><p><a href="#ref1">1.</a> No account, no telemetry, plain Markdown files.</p></div>
+            </article>
+          </section>
+        </div>
+      </main>
+
+      <aside class="inspector" data-od-id="inspector">
+        <div class="inspector-tabs" role="tablist" aria-label="Document details">
+          <button class="inspector-tab active" type="button" role="tab" aria-selected="true">Outline</button>
+          <button class="inspector-tab" type="button" role="tab" aria-selected="false">Info</button>
+        </div>
+        <div class="inspector-scroll">
+          <div class="outline">
+            <div class="outline-label">On this page</div>
+            <button class="outline-item active" type="button" data-level="1" data-heading="release">Release checklist</button>
+            <button class="outline-item" type="button" data-level="2" data-heading="week">This week</button>
+            <button class="outline-item" type="button" data-level="2" data-heading="code">Code</button>
+            <button class="outline-item" type="button" data-level="2" data-heading="shortcuts">Shortcuts</button>
+          </div>
+          <div class="inspector-section">
+            <h3>Document</h3>
+            <div class="stat-row"><span>Words</span><strong>184</strong></div>
+            <div class="stat-row"><span>Characters</span><strong>1,092</strong></div>
+            <div class="stat-row"><span>Reading time</span><strong>1 min</strong></div>
+            <div class="stat-row"><span>Paragraphs</span><strong>9</strong></div>
+          </div>
+          <div class="inspector-section">
+            <h3>File</h3>
+            <div class="stat-row"><span>Encoding</span><strong>UTF-8</strong></div>
+            <div class="stat-row"><span>Line endings</span><strong>LF</strong></div>
+            <div class="stat-row"><span>Last saved</span><strong>just now</strong></div>
+          </div>
+        </div>
+        <div class="inspector-toggle">
+          <span>Focus mode</span>
+          <button class="switch" type="button" role="switch" aria-checked="false" aria-label="Focus mode" data-action="focus"></button>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="statusbar" data-od-id="status">
+      <span class="save-state" role="status" aria-live="polite"><span class="dot"></span>Saved just now</span>
+      <span class="status-sep">·</span>
+      <span>184 words</span>
+      <span class="status-optional">1,092 characters</span>
+      <span class="status-optional">1 min read</span>
+      <span class="spacer"></span>
+      <span class="status-optional">Ln 12, Col 8</span>
+      <span class="status-sep status-optional">·</span>
+      <div class="seg" role="group" aria-label="View mode">
+        <button type="button" data-mode="write">Write</button>
+        <button type="button" data-mode="split" class="active">Split</button>
+        <button type="button" data-mode="read">Read</button>
+      </div>
+      <span class="status-sep">·</span>
+      <span>UTF-8 · LF</span>
+    </footer>
+  </div>
+
+  <!-- Welcome -->
+  <section class="welcome" id="welcome" hidden aria-labelledby="welcomeTitle">
+    <div class="welcome-card">
+      <svg class="icon welcome-mark" aria-hidden="true"><use href="#i-mark"/></svg>
+      <h1 id="welcomeTitle">Write in Markdown.<br />Keep your files.</h1>
+      <p class="welcome-sub">Open a document, or bring a folder. Everything stays on your computer.</p>
+      <div class="welcome-actions">
+        <button class="btn btn-primary" type="button" data-action="new-file"><svg class="icon icon-sm"><use href="#i-plus"/></svg>New document</button>
+        <button class="btn btn-secondary" type="button" data-action="open-file"><svg class="icon icon-sm"><use href="#i-file"/></svg>Open file</button>
+        <button class="btn btn-ghost" type="button" data-action="open-folder"><svg class="icon icon-sm"><use href="#i-folder"/></svg>Open folder</button>
+      </div>
+      <div class="recent">
+        <div class="recent-label">Recent</div>
+        <button class="recent-row" type="button" data-action="open-recent">
+          <svg class="icon icon-sm file-icon"><use href="#i-file"/></svg>
+          <span class="recent-name">Release checklist.md</span>
+          <span class="recent-path">notes / docs</span>
+          <span class="recent-time">2m</span>
+        </button>
+        <button class="recent-row" type="button" data-action="open-recent">
+          <svg class="icon icon-sm file-icon"><use href="#i-file"/></svg>
+          <span class="recent-name">Typography notes.md</span>
+          <span class="recent-path">notes</span>
+          <span class="recent-time">Yesterday</span>
+        </button>
+        <button class="recent-row" type="button" data-action="open-recent">
+          <svg class="icon icon-sm file-icon"><use href="#i-file"/></svg>
+          <span class="recent-name">Welcome to MD Editor.md</span>
+          <span class="recent-path">notes</span>
+          <span class="recent-time">Mon</span>
+        </button>
+      </div>
+      <div class="welcome-guide"><a href="#" data-action="open-guide">Open the welcome guide</a> to see Markdown, math, tables, and shortcuts.</div>
+      <div class="welcome-foot"><svg class="icon"><use href="#i-shield"/></svg>No account. No telemetry. Plain Markdown.</div>
+    </div>
+  </section>
+
+  <!-- Command palette -->
+  <div class="overlay" id="paletteOverlay" hidden>
+    <div class="palette" role="dialog" aria-modal="true" aria-label="Command palette">
+      <div class="palette-input">
+        <svg class="icon"><use href="#i-command"/></svg>
+        <input id="paletteInput" type="text" placeholder="Type a command or file…" role="combobox" aria-expanded="true" aria-controls="paletteList" aria-autocomplete="list" />
+        <span class="kbd">esc</span>
+      </div>
+      <div class="palette-list" id="paletteList" role="listbox" aria-label="Commands">
+        <div class="palette-group">Actions</div>
+        <button class="palette-item active" type="button" role="option" aria-selected="true" data-action="new-file" data-keywords="new document file create">
+          <svg class="icon"><use href="#i-plus"/></svg><span class="palette-title">New document</span><span class="kbd">⌘N</span>
+        </button>
+        <button class="palette-item" type="button" role="option" aria-selected="false" data-action="open-file" data-keywords="open file markdown">
+          <svg class="icon"><use href="#i-file"/></svg><span class="palette-title">Open file…</span><span class="kbd">⌘O</span>
+        </button>
+        <button class="palette-item" type="button" role="option" aria-selected="false" data-action="open-folder" data-keywords="open folder workspace">
+          <svg class="icon"><use href="#i-folder"/></svg><span class="palette-title">Open folder…</span><span class="kbd">⌘⇧O</span>
+        </button>
+        <button class="palette-item" type="button" role="option" aria-selected="false" data-action="save" data-keywords="save write disk">
+          <svg class="icon"><use href="#i-save"/></svg><span class="palette-title">Save document</span><span class="kbd">⌘S</span>
+        </button>
+        <div class="palette-group">View</div>
+        <button class="palette-item" type="button" role="option" aria-selected="false" data-action="toggle-sidebar" data-keywords="sidebar explorer files panel">
+          <svg class="icon"><use href="#i-panel-left"/></svg><span class="palette-title">Toggle sidebar</span><span class="kbd">⌘\</span>
+        </button>
+        <button class="palette-item" type="button" role="option" aria-selected="false" data-action="toggle-inspector" data-keywords="inspector outline info panel">
+          <svg class="icon"><use href="#i-panel-right"/></svg><span class="palette-title">Toggle inspector</span><span class="kbd">⌘⇧I</span>
+        </button>
+        <button class="palette-item" type="button" role="option" aria-selected="false" data-action="focus" data-keywords="focus zen typewriter distraction">
+          <svg class="icon"><use href="#i-focus"/></svg><span class="palette-title">Focus mode</span><span class="kbd">F8</span>
+        </button>
+        <button class="palette-item" type="button" role="option" aria-selected="false" data-action="toggle-theme" data-keywords="theme dark light appearance">
+          <svg class="icon"><use href="#i-moon"/></svg><span class="palette-title">Toggle theme</span><span class="kbd">⌘⇧L</span>
+        </button>
+        <button class="palette-item" type="button" role="option" aria-selected="false" data-action="settings" data-keywords="settings preferences">
+          <svg class="icon"><use href="#i-settings"/></svg><span class="palette-title">Open settings</span><span class="kbd">⌘,</span>
+        </button>
+        <button class="palette-item" type="button" role="option" aria-selected="false" data-action="welcome" data-keywords="welcome home start recent">
+          <svg class="icon"><use href="#i-book"/></svg><span class="palette-title">Go to welcome</span>
+        </button>
+        <div class="palette-group">Modes</div>
+        <button class="palette-item" type="button" role="option" aria-selected="false" data-action="mode-write" data-keywords="write source mode">
+          <svg class="icon"><use href="#i-file"/></svg><span class="palette-title">Write mode</span><span class="kbd">⌘1</span>
+        </button>
+        <button class="palette-item" type="button" role="option" aria-selected="false" data-action="mode-split" data-keywords="split mode preview">
+          <svg class="icon"><use href="#i-panel-left"/></svg><span class="palette-title">Split mode</span><span class="kbd">⌘2</span>
+        </button>
+        <button class="palette-item" type="button" role="option" aria-selected="false" data-action="mode-read" data-keywords="read preview mode">
+          <svg class="icon"><use href="#i-book"/></svg><span class="palette-title">Read mode</span><span class="kbd">⌘3</span>
+        </button>
+      </div>
+      <div class="palette-footer">
+        <span><span class="kbd">↑↓</span> navigate</span>
+        <span><span class="kbd">↵</span> open</span>
+        <span><span class="kbd">esc</span> close</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div class="overlay" id="settingsOverlay" hidden>
+    <div class="settings" role="dialog" aria-modal="true" aria-label="Settings">
+      <nav class="settings-nav" aria-label="Settings sections">
+        <h2>Settings</h2>
+        <button type="button" class="active" data-settings="appearance"><svg class="icon icon-sm"><use href="#i-sun"/></svg>Appearance</button>
+        <button type="button" data-settings="editor"><svg class="icon icon-sm"><use href="#i-file"/></svg>Editor</button>
+        <button type="button" data-settings="workspace"><svg class="icon icon-sm"><use href="#i-folder"/></svg>Workspace</button>
+        <button type="button" data-settings="shortcuts"><svg class="icon icon-sm"><use href="#i-keyboard"/></svg>Shortcuts</button>
+        <button type="button" data-settings="about"><svg class="icon icon-sm"><use href="#i-info"/></svg>About</button>
+      </nav>
+      <div class="settings-body">
+        <section class="settings-section" data-section="appearance">
+          <h1>Appearance</h1>
+          <p class="lede">A warm page for writing. Both themes use the same hierarchy.</p>
+          <div class="setting-row">
+            <div><div class="setting-label">Theme</div><div class="setting-help">Follow the system or choose a theme.</div></div>
+            <div class="radio-group" role="group" aria-label="Theme">
+              <button type="button" data-theme-choice="paper" class="active">Paper</button>
+              <button type="button" data-theme-choice="graphite">Graphite</button>
+              <button type="button" data-theme-choice="system">System</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-label">Editor type</div><div class="setting-help">The prose face used in the editor and preview.</div></div>
+            <div class="radio-group" role="group" aria-label="Editor type">
+              <button type="button" class="active">Editorial</button>
+              <button type="button">Studio</button>
+              <button type="button">Mono</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-label">Reading width</div><div class="setting-help">Comfortable measure for long documents.</div></div>
+            <select class="settings-input" aria-label="Reading width"><option>68 characters</option><option>76 characters</option><option>Full width</option></select>
+          </div>
+        </section>
+        <section class="settings-section" data-section="editor" hidden>
+          <h1>Editor</h1>
+          <p class="lede">Writing behavior that stays out of the way.</p>
+          <div class="setting-row">
+            <div><div class="setting-label">Autosave</div><div class="setting-help">Write to disk 1.5 seconds after the last edit.</div></div>
+            <button class="switch" type="button" role="switch" aria-checked="true" aria-label="Autosave"></button>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-label">Live styling</div><div class="setting-help">Style Markdown in place and dim inactive markers.</div></div>
+            <button class="switch" type="button" role="switch" aria-checked="true" aria-label="Live styling"></button>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-label">Spellcheck</div><div class="setting-help">Use the operating system dictionary.</div></div>
+            <button class="switch" type="button" role="switch" aria-checked="true" aria-label="Spellcheck"></button>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-label">Focus mode</div><div class="setting-help">Dim everything except the active paragraph.</div></div>
+            <button class="switch" type="button" role="switch" aria-checked="false" aria-label="Focus mode"></button>
+          </div>
+        </section>
+        <section class="settings-section" data-section="workspace" hidden>
+          <h1>Workspace</h1>
+          <p class="lede">How folders, files, and external changes are handled.</p>
+          <div class="setting-row">
+            <div><div class="setting-label">Show hidden files</div><div class="setting-help">Show dotfiles in the explorer.</div></div>
+            <button class="switch" type="button" role="switch" aria-checked="false" aria-label="Show hidden files"></button>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-label">Watch for external changes</div><div class="setting-help">Show a banner when another app edits the file.</div></div>
+            <button class="switch" type="button" role="switch" aria-checked="true" aria-label="Watch for external changes"></button>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-label">Restore session</div><div class="setting-help">Reopen the last workspace and tabs on launch.</div></div>
+            <button class="switch" type="button" role="switch" aria-checked="true" aria-label="Restore session"></button>
+          </div>
+        </section>
+        <section class="settings-section" data-section="shortcuts" hidden>
+          <h1>Shortcuts</h1>
+          <p class="lede">The five shortcuts worth learning first.</p>
+          <div class="setting-row"><div class="setting-label">Command palette</div><span class="kbd">⌘⇧P</span></div>
+          <div class="setting-row"><div class="setting-label">Quick open</div><span class="kbd">⌘P</span></div>
+          <div class="setting-row"><div class="setting-label">Search workspace</div><span class="kbd">⌘⇧F</span></div>
+          <div class="setting-row"><div class="setting-label">Toggle sidebar</div><span class="kbd">⌘\</span></div>
+          <div class="setting-row"><div class="setting-label">Save</div><span class="kbd">⌘S</span></div>
+        </section>
+        <section class="settings-section" data-section="about" hidden>
+          <h1>About MD Editor</h1>
+          <p class="lede">A calm, local-first Markdown workspace. Version 0.1.0.</p>
+          <div class="setting-row"><div><div class="setting-label">License</div><div class="setting-help">MIT. Built with Tauri, React, and Rust.</div></div></div>
+          <div class="setting-row"><div><div class="setting-label">Privacy</div><div class="setting-help">No account, no telemetry, no network calls by default.</div></div></div>
+          <div class="settings-footer"><button class="btn btn-secondary" type="button" data-action="close-settings">Done</button></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden role="status" aria-live="polite">
+    <svg class="icon"><use href="#i-check"/></svg>
+    <span id="toastText">Saved just now</span>
+  </div>
+
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const body = document.body;
+      const workspace = document.getElementById("workspace");
+      const panes = document.getElementById("panes");
+      const welcome = document.getElementById("welcome");
+      const paletteOverlay = document.getElementById("paletteOverlay");
+      const paletteInput = document.getElementById("paletteInput");
+      const settingsOverlay = document.getElementById("settingsOverlay");
+      const toast = document.getElementById("toast");
+      const toastText = document.getElementById("toastText");
+      const docTitle = document.getElementById("docTitle");
+      const workspaceLabel = document.getElementById("workspaceLabel");
+      const editorInner = document.getElementById("editorInner");
+      const previewInner = document.getElementById("previewInner");
+      const themeToggle = document.getElementById("themeToggle");
+      const fileFilter = document.getElementById("fileFilter");
+      let toastTimer = null;
+      let lastFocus = null;
+
+      const MODES = ["write", "split", "read"];
+      const THEME_KEY = "md-editor-preview-theme";
+
+      function applyTheme(pref) {
+        const systemDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        const resolved = pref === "system" ? (systemDark ? "graphite" : "paper") : pref;
+        root.dataset.theme = resolved;
+        localStorage.setItem(THEME_KEY, pref);
+        const isDark = resolved === "graphite";
+        themeToggle.setAttribute("aria-label", isDark ? "Switch to light theme" : "Switch to dark theme");
+        document.querySelectorAll("[data-theme-choice]").forEach((button) => {
+          button.classList.toggle("active", button.dataset.themeChoice === pref);
+        });
+      }
+
+      function currentThemePref() {
+        return localStorage.getItem(THEME_KEY) || "paper";
+      }
+
+      function showToast(message, type = "success") {
+        toastText.textContent = message;
+        toast.classList.toggle("error", type === "error");
+        toast.hidden = false;
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
+      }
+
+      function setMode(mode) {
+        if (!MODES.includes(mode)) return;
+        panes.dataset.mode = mode;
+        document.querySelectorAll("[data-mode]").forEach((button) => {
+          if (button.closest(".seg")) button.classList.toggle("active", button.dataset.mode === mode);
+        });
+      }
+
+      function setWorkspaceAttr(name, value) {
+        workspace.dataset[name] = value;
+      }
+
+      function openWelcome() {
+        welcome.hidden = false;
+        lastFocus = document.activeElement;
+        const first = welcome.querySelector("button");
+        if (first) first.focus();
+      }
+
+      function closeWelcome() {
+        welcome.hidden = true;
+        if (lastFocus && lastFocus.focus) lastFocus.focus();
+      }
+
+      function newDocument() {
+        closeWelcome();
+        docTitle.textContent = "Untitled.md";
+        workspaceLabel.textContent = "notes / docs";
+        editorInner.innerHTML = '<div class="ed-line ed-empty">Start writing. Markdown works here.</div>';
+        previewInner.innerHTML = '<p class="preview-empty">Nothing to preview yet.</p>';
+        showToast("New document · not saved yet");
+      }
+
+      function openFileMessage() {
+        closeWelcome();
+        showToast("Native file dialog opens here");
+      }
+
+      function toggleSidebar() {
+        setWorkspaceAttr("sidebar", workspace.dataset.sidebar === "open" ? "closed" : "open");
+      }
+
+      function toggleInspector() {
+        setWorkspaceAttr("inspector", workspace.dataset.inspector === "open" ? "closed" : "open");
+      }
+
+      function toggleFocus() {
+        body.classList.toggle("focus-mode");
+        const on = body.classList.contains("focus-mode");
+        document.querySelectorAll('[data-action="focus"]').forEach((el) => {
+          if (el.getAttribute("role") === "switch") el.setAttribute("aria-checked", String(on));
+        });
+      }
+
+      function openPalette() {
+        lastFocus = document.activeElement;
+        paletteOverlay.hidden = false;
+        paletteInput.value = "";
+        filterPalette("");
+        paletteInput.focus();
+      }
+
+      function closePalette() {
+        paletteOverlay.hidden = true;
+        if (lastFocus && lastFocus.focus) lastFocus.focus();
+      }
+
+      function filterPalette(query) {
+        const q = query.trim().toLowerCase();
+        const items = Array.from(document.querySelectorAll(".palette-item"));
+        let visible = 0;
+        items.forEach((item) => {
+          const text = (item.textContent + " " + (item.dataset.keywords || "")).toLowerCase();
+          const match = !q || text.includes(q);
+          item.hidden = !match;
+          item.classList.remove("active");
+          item.setAttribute("aria-selected", "false");
+          if (match) visible += 1;
+        });
+        const first = items.find((item) => !item.hidden);
+        if (first) {
+          first.classList.add("active");
+          first.setAttribute("aria-selected", "true");
+        }
+        const groups = Array.from(document.querySelectorAll(".palette-group"));
+        groups.forEach((group) => {
+          let sibling = group.nextElementSibling;
+          let has = false;
+          while (sibling && !sibling.classList.contains("palette-group")) {
+            if (sibling.classList.contains("palette-item") && !sibling.hidden) has = true;
+            sibling = sibling.nextElementSibling;
+          }
+          group.hidden = !has;
+        });
+        if (!visible) {
+          const empty = document.getElementById("paletteEmpty");
+          if (!empty) {
+            const p = document.createElement("div");
+            p.id = "paletteEmpty";
+            p.className = "palette-group";
+            p.textContent = "No commands found";
+            document.getElementById("paletteList").appendChild(p);
+          }
+        } else {
+          const empty = document.getElementById("paletteEmpty");
+          if (empty) empty.remove();
+        }
+      }
+
+      function movePalette(delta) {
+        const items = Array.from(document.querySelectorAll(".palette-item")).filter((item) => !item.hidden);
+        if (!items.length) return;
+        const current = items.findIndex((item) => item.classList.contains("active"));
+        const next = (current + delta + items.length) % items.length;
+        items.forEach((item) => {
+          item.classList.remove("active");
+          item.setAttribute("aria-selected", "false");
+        });
+        items[next].classList.add("active");
+        items[next].setAttribute("aria-selected", "true");
+        items[next].scrollIntoView({ block: "nearest" });
+      }
+
+      function openSettings() {
+        lastFocus = document.activeElement;
+        settingsOverlay.hidden = false;
+        const first = settingsOverlay.querySelector(".settings-nav button");
+        if (first) first.focus();
+      }
+
+      function closeSettings() {
+        settingsOverlay.hidden = true;
+        if (lastFocus && lastFocus.focus) lastFocus.focus();
+      }
+
+      function runAction(action) {
+        switch (action) {
+          case "new-file": newDocument(); closePalette(); break;
+          case "open-file": openFileMessage(); break;
+          case "open-folder": closeWelcome(); showToast("Native folder picker opens here"); break;
+          case "open-recent": closeWelcome(); showToast("Opening recent document"); break;
+          case "open-guide": closeWelcome(); showToast("Welcome guide opens here"); break;
+          case "save": showToast("Saved just now"); break;
+          case "toggle-sidebar": toggleSidebar(); closePalette(); break;
+          case "toggle-inspector": toggleInspector(); closePalette(); break;
+          case "focus": toggleFocus(); closePalette(); break;
+          case "toggle-theme": applyTheme(root.dataset.theme === "graphite" ? "paper" : "graphite"); closePalette(); break;
+          case "settings": openSettings(); closePalette(); break;
+          case "close-settings": closeSettings(); break;
+          case "welcome": closePalette(); openWelcome(); break;
+          case "palette": openPalette(); break;
+          case "search": showToast("Workspace search opens here"); break;
+          case "more": showToast("More actions menu opens here"); break;
+          case "mode-write": setMode("write"); closePalette(); break;
+          case "mode-split": setMode("split"); closePalette(); break;
+          case "mode-read": setMode("read"); closePalette(); break;
+          default: break;
+        }
+      }
+
+      // Theme
+      applyTheme(currentThemePref());
+      themeToggle.addEventListener("click", () => {
+        applyTheme(root.dataset.theme === "graphite" ? "paper" : "graphite");
+      });
+      if (window.matchMedia) {
+        window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+          if (currentThemePref() === "system") applyTheme("system");
+        });
+      }
+
+      // Global delegated actions
+      document.addEventListener("click", (event) => {
+        const target = event.target.closest("[data-action]");
+        if (!target) return;
+        if (target.closest(".tab")) return;
+        if (target.dataset.action === "new-file" && target.closest(".tab-add")) {
+          event.preventDefault();
+        }
+        if (target.dataset.action === "open-file" || target.dataset.action === "open-folder") {
+          event.preventDefault();
+        }
+        event.preventDefault();
+        runAction(target.dataset.action);
+      });
+
+      // Tabs
+      document.querySelectorAll(".tab").forEach((tab) => {
+        tab.addEventListener("click", (event) => {
+          if (event.target.closest(".close")) {
+            event.stopPropagation();
+            const next = tab.nextElementSibling || tab.previousElementSibling;
+            if (next && next.classList.contains("tab")) next.click();
+            tab.remove();
+            return;
+          }
+          document.querySelectorAll(".tab").forEach((t) => {
+            t.classList.remove("active");
+            t.setAttribute("aria-selected", "false");
+          });
+          tab.classList.add("active");
+          tab.setAttribute("aria-selected", "true");
+          docTitle.textContent = tab.dataset.tab;
+        });
+      });
+
+      // File tree expand/collapse
+      document.querySelectorAll('[data-dir]').forEach((row) => {
+        row.addEventListener("click", () => {
+          const expanded = row.getAttribute("aria-expanded") === "true";
+          row.setAttribute("aria-expanded", String(!expanded));
+          const group = row.nextElementSibling;
+          if (group && group.classList.contains("tree-nest")) group.hidden = expanded;
+        });
+      });
+
+      // File tree active state
+      document.querySelectorAll("[data-file]").forEach((row) => {
+        row.addEventListener("click", () => {
+          document.querySelectorAll("[data-file]").forEach((r) => {
+            r.classList.remove("active");
+            r.removeAttribute("aria-current");
+          });
+          row.classList.add("active");
+          row.setAttribute("aria-current", "page");
+          docTitle.textContent = row.dataset.file;
+          showToast("Opened " + row.dataset.file);
+        });
+      });
+
+      // Filter
+      fileFilter.addEventListener("input", () => {
+        const q = fileFilter.value.trim().toLowerCase();
+        document.querySelectorAll(".tree-row").forEach((row) => {
+          const label = row.querySelector(".label")?.textContent?.toLowerCase() || "";
+          row.hidden = Boolean(q) && !label.includes(q);
+        });
+      });
+
+      // Status mode switch
+      document.querySelectorAll(".seg [data-mode]").forEach((button) => {
+        button.addEventListener("click", () => setMode(button.dataset.mode));
+      });
+
+      // Inspector tabs
+      document.querySelectorAll(".inspector-tab").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          document.querySelectorAll(".inspector-tab").forEach((t) => {
+            t.classList.remove("active");
+            t.setAttribute("aria-selected", "false");
+          });
+          tab.classList.add("active");
+          tab.setAttribute("aria-selected", "true");
+          const outline = document.querySelector(".outline");
+          const sections = document.querySelectorAll(".inspector-section");
+          if (tab.textContent === "Info") {
+            outline.hidden = true;
+            sections.forEach((s) => { s.hidden = false; });
+          } else {
+            outline.hidden = false;
+            sections.forEach((s) => { s.hidden = true; });
+          }
+        });
+      });
+
+      // Outline
+      document.querySelectorAll(".outline-item").forEach((item) => {
+        item.addEventListener("click", () => {
+          document.querySelectorAll(".outline-item").forEach((i) => i.classList.remove("active"));
+          item.classList.add("active");
+          const heading = item.textContent.trim();
+          const target = Array.from(previewInner.querySelectorAll("h1, h2, h3")).find((h) => h.textContent.trim() === heading);
+          if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      });
+
+      // Palette
+      paletteInput.addEventListener("input", () => filterPalette(paletteInput.value));
+      paletteInput.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowDown") { event.preventDefault(); movePalette(1); }
+        if (event.key === "ArrowUp") { event.preventDefault(); movePalette(-1); }
+        if (event.key === "Enter") {
+          event.preventDefault();
+          const current = document.querySelector(".palette-item.active");
+          if (current) runAction(current.dataset.action);
+        }
+      });
+      paletteOverlay.addEventListener("click", (event) => {
+        if (event.target === paletteOverlay) closePalette();
+      });
+
+      // Settings
+      document.querySelectorAll(".settings-nav button").forEach((button) => {
+        button.addEventListener("click", () => {
+          document.querySelectorAll(".settings-nav button").forEach((b) => b.classList.remove("active"));
+          button.classList.add("active");
+          const name = button.dataset.settings;
+          document.querySelectorAll(".settings-section").forEach((section) => {
+            section.hidden = section.dataset.section !== name;
+          });
+        });
+      });
+      document.querySelectorAll("[data-theme-choice]").forEach((button) => {
+        button.addEventListener("click", () => applyTheme(button.dataset.themeChoice));
+      });
+      document.querySelectorAll(".settings-section .switch").forEach((button) => {
+        button.addEventListener("click", () => {
+          const checked = button.getAttribute("aria-checked") === "true";
+          button.setAttribute("aria-checked", String(!checked));
+        });
+      });
+      settingsOverlay.addEventListener("click", (event) => {
+        if (event.target === settingsOverlay) closeSettings();
+      });
+
+      // Keyboard
+      document.addEventListener("keydown", (event) => {
+        const mod = event.metaKey || event.ctrlKey;
+        if (event.key === "Escape") {
+          if (!settingsOverlay.hidden) { closeSettings(); return; }
+          if (!paletteOverlay.hidden) { closePalette(); return; }
+          if (body.classList.contains("focus-mode")) { toggleFocus(); return; }
+          if (!welcome.hidden) { closeWelcome(); return; }
+        }
+        if (mod && event.shiftKey && event.key.toLowerCase() === "p") { event.preventDefault(); openPalette(); }
+        if (mod && event.key === ",") { event.preventDefault(); openSettings(); }
+        if (mod && ["1", "2", "3"].includes(event.key)) {
+          event.preventDefault();
+          setMode(["write", "split", "read"][Number(event.key) - 1]);
+        }
+        if (mod && event.key === "\\") { event.preventDefault(); toggleSidebar(); }
+        if (mod && event.shiftKey && event.key.toLowerCase() === "i") { event.preventDefault(); toggleInspector(); }
+        if (event.key === "F8") { event.preventDefault(); toggleFocus(); }
+        if (mod && event.key.toLowerCase() === "s") { event.preventDefault(); showToast("Saved just now"); }
+      });
+
+      // Start in the workspace so the first screenshot is the money shot.
+      welcome.hidden = true;
+    })();
+  </script>
+</body>
+</html>
