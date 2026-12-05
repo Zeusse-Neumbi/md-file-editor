@@ -17,11 +17,11 @@ export function SplitPane({
   minRightSize = 20,
 }: SplitPaneProps) {
   return (
-    <Group orientation="horizontal" className="flex-1 overflow-hidden">
+    <Group orientation="horizontal" className="flex-1 overflow-hidden bg-canvas">
       <Panel defaultSize={defaultLeftSize} minSize={minLeftSize}>
         {left}
       </Panel>
-      <Separator className="w-[4px] bg-border hover:bg-accent cursor-col-resize transition-colors" />
+      <Separator className="relative w-px cursor-col-resize bg-subtle transition-colors after:absolute after:inset-y-0 after:-left-1 after:-right-1 after:content-[''] hover:bg-accent focus-visible:bg-accent" />
       <Panel defaultSize={100 - defaultLeftSize} minSize={minRightSize}>
         {right}
       </Panel>

@@ -72,22 +72,17 @@ describe("handleGlobalShortcut", () => {
     expect(handlers.save).not.toHaveBeenCalled();
   });
 
-  it("toggles the sidebar with Ctrl+B", () => {
+  it("toggles the sidebar with Ctrl+\\", () => {
     const handlers = actions();
-    const event = new KeyboardEvent("keydown", { key: "b", ctrlKey: true, cancelable: true });
+    const event = new KeyboardEvent("keydown", { key: "\\", ctrlKey: true, cancelable: true });
 
     expect(handleGlobalShortcut(event, handlers)).toBe(true);
     expect(handlers.toggleSidebar).toHaveBeenCalledTimes(1);
   });
 
-  it("ignores Shift+Ctrl+B", () => {
+  it("never treats Ctrl+B as the sidebar shortcut", () => {
     const handlers = actions();
-    const event = new KeyboardEvent("keydown", {
-      key: "b",
-      ctrlKey: true,
-      shiftKey: true,
-      cancelable: true,
-    });
+    const event = new KeyboardEvent("keydown", { key: "b", ctrlKey: true, cancelable: true });
 
     expect(handleGlobalShortcut(event, handlers)).toBe(false);
     expect(handlers.toggleSidebar).not.toHaveBeenCalled();

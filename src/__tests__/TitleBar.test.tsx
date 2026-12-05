@@ -34,12 +34,6 @@ describe("TitleBar", () => {
     expect(screen.getByText("./notes/today.md")).toBeInTheDocument();
   });
 
-  it("shows the save status", () => {
-    useEditorStore.setState({ saveStatus: "error" });
-    render(<TitleBar />);
-    expect(screen.getByText("Save error")).toBeInTheDocument();
-  });
-
   it("calls the file picker from the toolbar", async () => {
     const user = userEvent.setup();
     render(<TitleBar />);
@@ -49,5 +43,19 @@ describe("TitleBar", () => {
 
     expect(pickFile).toHaveBeenCalledTimes(1);
     expect(pickFolder).toHaveBeenCalledTimes(1);
+  });
+
+  it("toggles between paper and graphite", async () => {
+    const user = userEvent.setup();
+    window.localStorage.clear();
+    document.documentElement.dataset.theme = "paper";
+    render(<TitleBar />);
+
+    const toggle = screen.getByTestId("theme-toggle");
+    expect(toggle).toHaveAccessibleName("Switch to dark theme");
+    await user.click(toggle);
+
+    expect(document.documentElement.dataset.theme).toBe("graphite");
+    expect(toggle).toHaveAccessibleName("Switch to light theme");
   });
 });

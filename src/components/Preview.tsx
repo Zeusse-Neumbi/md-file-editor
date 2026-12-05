@@ -2,7 +2,6 @@ import { convertFileSrc, isTauri } from "@tauri-apps/api/core";
 import { dirname, join } from "@tauri-apps/api/path";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useCallback, useEffect, useRef, useState } from "react";
-import "highlight.js/styles/github.css";
 import { renderMarkdown } from "../lib/markdown";
 import { useEditorStore } from "../stores/useEditorStore";
 import "../styles/preview.css";
@@ -155,15 +154,18 @@ export function Preview() {
     };
   }, [handlePreviewClick]);
 
+  const isEmpty = currentContent.trim().length === 0;
+
   return (
-    <div className="flex-1 h-full overflow-y-auto bg-white">
-      <div
-        className="md-preview"
-        data-testid="markdown-preview"
-        ref={previewRef}
-        // biome-ignore lint/security/noDangerouslySetInnerHtml: renderedHtml is sanitized by renderMarkdown (DOMPurify).
-        dangerouslySetInnerHTML={{ __html: renderedHtml }}
-      />
+    <div className="h-full flex-1 overflow-y-auto bg-canvas">
+      <div className="md-preview" data-testid="markdown-preview" ref={previewRef}>
+        {isEmpty ? (
+          <p className="preview-empty">Nothing to preview yet.</p>
+        ) : (
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: renderedHtml is sanitized by renderMarkdown (DOMPurify).
+          <div dangerouslySetInnerHTML={{ __html: renderedHtml }} />
+        )}
+      </div>
     </div>
   );
 }

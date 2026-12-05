@@ -2,9 +2,9 @@ import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import type { Extension } from "@codemirror/state";
 import { EditorState } from "@codemirror/state";
-import { oneDark } from "@codemirror/theme-one-dark";
-import { EditorView, keymap, placeholder } from "@codemirror/view";
+import { EditorView, highlightActiveLine, keymap, placeholder } from "@codemirror/view";
 import { useCallback, useEffect, useRef } from "react";
+import { editorTheme } from "../lib/editorTheme";
 import { useEditorStore } from "../stores/useEditorStore";
 
 export function Editor() {
@@ -46,12 +46,17 @@ export function Editor() {
 
     const extensions: Extension[] = [
       markdown({ base: markdownLanguage }),
-      oneDark,
+      editorTheme(),
       history(),
+      highlightActiveLine(),
       saveKeymap,
       updateListener,
-      placeholder("Start writing Markdown..."),
+      placeholder("Start writing. Markdown works here."),
       EditorView.lineWrapping,
+      EditorView.contentAttributes.of({
+        "aria-label": "Markdown editor",
+        spellcheck: "true",
+      }),
     ];
     extensionsRef.current = extensions;
 

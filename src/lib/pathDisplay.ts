@@ -2,6 +2,14 @@ function stripTrailingSeparators(path: string): string {
   return path.replace(/[\\/]+$/, "");
 }
 
+export function baseName(path: string | null): string {
+  if (!path) return "";
+  const trimmed = stripTrailingSeparators(path);
+  if (!trimmed) return path;
+  const parts = trimmed.split(/[\\/]/);
+  return parts[parts.length - 1] || trimmed;
+}
+
 export function formatDisplayPath(
   currentFilePath: string | null,
   workspacePath: string | null,

@@ -22,6 +22,21 @@ That covers Biome, TypeScript, Vitest, the IPC contract and version checks,
 `cargo fmt --check`, `cargo clippy -- -D warnings`, and `cargo test`. For UI
 changes, also run `npm run test:e2e`.
 
+## Branching
+
+`main` is protected. Never commit or push directly to it.
+
+```bash
+git switch -c feat/short-description
+# make changes
+git push -u origin feat/short-description
+```
+
+Open a pull request into `main`. The repository ships local hooks in
+`.githooks/` and a GitHub ruleset that block direct pushes; do not bypass them.
+If you start work on `main`, move the uncommitted changes to a branch before
+committing (`git switch -c feat/...` carries them over).
+
 ## Pull requests
 
 - Keep changes focused and explain the user-facing effect.

@@ -63,7 +63,7 @@ describe("Sidebar", () => {
     resetStore({ currentFilePath: "/ws/doc.md" });
     render(<Sidebar />);
     const docButton = screen.getByText("doc.md").closest("button");
-    expect(docButton?.className).toContain("bg-sidebar-hover");
+    expect(docButton?.className).toContain("bg-accent-soft");
   });
 
   it("calls openFile when clicking a markdown file", async () => {
@@ -98,6 +98,16 @@ describe("Sidebar", () => {
 
     expect(screen.getByText("weird").closest("button")).toBeDisabled();
     expect(screen.getByText("No markdown files found")).toBeInTheDocument();
+  });
+
+  it("filters visible files by name", async () => {
+    const user = userEvent.setup();
+    render(<Sidebar />);
+
+    await user.type(screen.getByRole("searchbox", { name: "Filter files" }), "doc");
+
+    expect(screen.getByText("doc.md")).toBeInTheDocument();
+    expect(screen.queryByText("subdir")).not.toBeInTheDocument();
   });
 
   it("shows loading state", () => {

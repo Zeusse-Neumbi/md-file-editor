@@ -1,0 +1,9 @@
+#!/usr/bin/env sh
+# Merge commits must not land on main outside a pull request.
+branch="$(git symbolic-ref --short HEAD 2>/dev/null || echo "")"
+case "$branch" in
+  main|master)
+    echo "Direct merge commits to '$branch' are blocked. Open a pull request." >&2
+    exit 1
+    ;;
+esac

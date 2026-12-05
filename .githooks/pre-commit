@@ -1,0 +1,10 @@
+#!/usr/bin/env sh
+# Never commit directly to main. Create a feature branch first.
+branch="$(git symbolic-ref --short HEAD 2>/dev/null || echo "")"
+case "$branch" in
+  main|master)
+    echo "Direct commits to '$branch' are blocked." >&2
+    echo "Create a feature branch first: git switch -c feat/your-change" >&2
+    exit 1
+    ;;
+esac
