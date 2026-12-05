@@ -78,11 +78,10 @@ describe("Preview", () => {
     expect(screen.getByText("Hello Preview")).toBeTruthy();
   });
 
-  it("renders empty content", () => {
+  it("renders an intentional empty preview", () => {
     mockState.currentContent = "";
-    const { container } = renderPreview();
-    const previewDiv = container.querySelector(".md-preview");
-    expect(previewDiv?.innerHTML).toBe("");
+    renderPreview();
+    expect(screen.getByText("Nothing to preview yet.")).toBeInTheDocument();
   });
 
   it("opens external links in the browser", () => {

@@ -3,7 +3,7 @@
 A calm, fast, local-first Markdown workspace for people who write every day.
 Built with Tauri 2, React 19, TypeScript, and Rust.
 
-![MD Editor design prototype](docs/design/screenshots/prototype-workspace-light.png)
+![MD Editor workspace in the Paper theme](docs/design/screenshots/app-workspace-light.png)
 
 ## Why
 
@@ -30,7 +30,7 @@ workspace, rich Markdown, and export are specified and phased in
 | One-file editing, autosave, atomic saves, conflict handling | Shipped |
 | Split editor + sanitized preview, GFM, syntax highlighting | Shipped |
 | Top-level workspace sidebar | Shipped |
-| Paper/Graphite themes, welcome, status bar, design tokens | In progress |
+| Paper/Graphite themes, welcome, status bar, design tokens | Shipped (foundation) |
 | Tabs, session restore, command palette, quick open, outline | Planned |
 | Recursive tree, file operations, watcher, workspace search | Planned |
 | Math, Mermaid, footnotes, frontmatter, callouts, images, export | Planned |
@@ -110,11 +110,12 @@ immediately.
 | `Ctrl+O` / `Cmd+O` | Open file |
 | `Ctrl+Shift+O` / `Cmd+Shift+O` | Open folder |
 | `Ctrl+S` / `Cmd+S` | Save |
-| `Ctrl+B` / `Cmd+B` | Bold (the sidebar shortcut is being moved to `Cmd+\`) |
+| `Ctrl+B` / `Cmd+B` | Bold (formatting command planned; no longer toggles the sidebar) |
+| `Ctrl+\` / `Cmd+\` | Toggle sidebar |
 
-The full planned map is in [`docs/KEYBOARD.md`](docs/KEYBOARD.md). The current
-app still uses `Cmd+B` for the sidebar; changing it is a Phase 0 fix because
-`Cmd+B` must mean bold in a Markdown editor.
+The full planned map is in [`docs/KEYBOARD.md`](docs/KEYBOARD.md). The sidebar
+shortcut is now `Cmd+\`, so `Cmd+B` can mean bold as soon as formatting commands
+land.
 
 ## Design
 

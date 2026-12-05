@@ -57,7 +57,7 @@ intentionally out of scope.
 | Open/save one Markdown file, autosave, conflict handling | Shipped | v0.1 foundation |
 | Split editor + preview, GFM, sanitization | Shipped | v0.1 foundation |
 | Top-level workspace sidebar | Shipped | Recursive tree planned |
-| Design system, light/dark themes, welcome, status bar | In progress | Phase 0 |
+| Design system, light/dark themes, welcome, status bar | Shipped (foundation) | Phase 0 |
 | Tabs, session restore, new document/save as | Planned | Phase 1 |
 | Command palette, quick open, outline, focus/typewriter | Planned | Phase 1 |
 | Recursive file tree, file operations, file watcher | Planned | Phase 2 |

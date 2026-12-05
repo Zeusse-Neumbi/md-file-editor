@@ -51,8 +51,8 @@ The palette is semantic. Components must use roles, never raw hex values.
 | Accent soft | `--accent-soft` | `#F7EBE2` | `#3A2A22` | Selected row, selected tab, callout tint |
 | Accent contrast | `--accent-contrast` | `#FFFDF8` | `#1A1512` | Text on accent fill |
 | Selection | `--selection` | `rgba(166, 83, 47, 0.18)` | `rgba(224, 145, 102, 0.22)` | Text selection |
-| Success | `--success` | `#4F7A56` | `#7FB08A` | Saved, success |
-| Warning | `--warning` | `#A97425` | `#D6A85A` | Unsaved, caution |
+| Success | `--success` | `#46704D` | `#7FB08A` | Saved, success |
+| Warning | `--warning` | `#8F5F18` | `#D6A85A` | Unsaved, caution |
 | Danger | `--danger` | `#B33A3A` | `#E07A7A` | Error, destructive action |
 | Code background | `--code-bg` | `#F1E8DB` | `#211D19` | Inline code and fenced code |
 | Code border | `--code-border` | `#E4D8C7` | `#3A342D` | Code block edge |
@@ -252,7 +252,7 @@ over borders, and borders over shadows.
 ### Command palette
 
 - 640px wide, top 14%, `--surface-raised`, 14px radius, 1px `--border-strong`,
-  `--shadow-3`, no blur.
+  `--app-shadow-3`, no blur.
 - Backdrop: `rgba(20, 18, 16, 0.38)` in paper, `rgba(0, 0, 0, 0.55)` in graphite.
 - Input: 48px, 16px Inter, no border, placeholder “Type a command or file…”.
 - Results: 44px rows, 16px icon, title 14px, secondary hint, shortcut chip on
@@ -294,7 +294,7 @@ over borders, and borders over shadows.
   Destructive action uses `--danger`; cancel is ghost. `Esc` cancels; focus is
   trapped and restored.
 - Toast: bottom-right, 320px, 10px radius, `--surface-raised`, 1px border,
-  `--shadow-2`; icon, message, optional action, close. 4s auto-dismiss; stack up
+  `--app-shadow-2`; icon, message, optional action, close. 4s auto-dismiss; stack up
   to 3; `role="status"` for success, `role="alert"` for errors.
 - Confirm destructive file operations with a modal that names the file and the
   consequence. Never use a native `confirm()`.
@@ -313,9 +313,9 @@ over borders, and borders over shadows.
 
 | Token | Paper | Graphite |
 | --- | --- | --- |
-| `--shadow-1` | `0 1px 2px rgba(32, 28, 24, 0.05)` | `0 1px 2px rgba(0, 0, 0, 0.35)` |
-| `--shadow-2` | `0 12px 32px rgba(32, 28, 24, 0.12)` | `0 16px 36px rgba(0, 0, 0, 0.45)` |
-| `--shadow-3` | `0 24px 64px rgba(32, 28, 24, 0.18)` | `0 28px 72px rgba(0, 0, 0, 0.55)` |
+| `--app-shadow-1` | `0 1px 2px rgba(32, 28, 24, 0.05)` | `0 1px 2px rgba(0, 0, 0, 0.35)` |
+| `--app-shadow-2` | `0 12px 32px rgba(32, 28, 24, 0.12)` | `0 16px 36px rgba(0, 0, 0, 0.45)` |
+| `--app-shadow-3` | `0 24px 64px rgba(32, 28, 24, 0.18)` | `0 28px 72px rgba(0, 0, 0, 0.55)` |
 
 - Radius: 6px controls, 10px panels/code, 14px modals/palette. No pill buttons
   except status chips.
@@ -421,6 +421,9 @@ over borders, and borders over shadows.
   names (`bg-canvas`, `text-secondary`, `border-subtle`, `bg-accent-soft`).
 - No component may contain a raw hex color or a Tailwind palette class
   (`gray-300`, `white`, `black`). Use tokens.
+- Do not add unlayered element resets such as `button { color: inherit; font: inherit; }`.
+  Tailwind preflight already owns form inheritance; an unlayered reset beats the
+  utility layer and silently breaks button colors and font sizes.
 - Theme is set on `<html data-theme="paper|graphite">`; `system` resolves
   before paint and listens for OS changes.
 - Editor and preview must import the same token sheet. The preview must not

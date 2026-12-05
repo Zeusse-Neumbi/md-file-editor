@@ -32,7 +32,7 @@ export function handleGlobalShortcut(event: KeyboardEvent, actions: ShortcutActi
     return true;
   }
 
-  if (key === "b" && !event.shiftKey) {
+  if (key === "\\" && !event.shiftKey) {
     event.preventDefault();
     actions.toggleSidebar();
     return true;

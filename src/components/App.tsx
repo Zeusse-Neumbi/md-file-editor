@@ -12,8 +12,10 @@ import { FileConflict } from "./FileConflict";
 import { Preview } from "./Preview";
 import { Sidebar } from "./Sidebar";
 import { SplitPane } from "./SplitPane";
+import { StatusBar } from "./StatusBar";
 import { TitleBar } from "./TitleBar";
 import { Toast } from "./Toast";
+import { Welcome } from "./Welcome";
 
 async function destroyCurrentWindow(): Promise<void> {
   // Requires `core:window:allow-destroy` in src-tauri/capabilities/default.json.
@@ -46,6 +48,7 @@ export function App() {
   const isFileConflictOpen =
     externalChangeDetected && !isCloseConfirmOpen && dismissedConflictRevision !== conflictRevision;
   const isAnyModalOpen = isCloseConfirmOpen || isFileConflictOpen;
+  const hasDocument = Boolean(currentFilePath) || currentContent.length > 0;
 
   // A fresh conflict should always show its prompt again, even if the previous
   // one was cancelled.
@@ -269,11 +272,17 @@ export function App() {
     <div className="h-screen flex flex-col">
       <TitleBar />
 
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex flex-1 overflow-hidden">
         {workspacePath && isSidebarOpen && <Sidebar />}
 
-        <SplitPane left={<Editor />} right={<Preview />} defaultLeftSize={55} />
+        {hasDocument ? (
+          <SplitPane left={<Editor />} right={<Preview />} defaultLeftSize={55} />
+        ) : (
+          <Welcome />
+        )}
       </div>
+
+      {hasDocument ? <StatusBar /> : null}
 
       <Toast />
 

@@ -15,11 +15,11 @@ the document model changes.
 | --- | --- | --- |
 | OpenDesign brief and `DESIGN.md` | Done | `design/open-design-brief.md`, `DESIGN.md` |
 | High-fidelity prototype | Done | `design/prototype/index.html` |
-| Light/dark/system token system | In progress | `src/styles/tokens.css`, `src/styles/globals.css` |
-| Editor/preview typography parity | In progress | Shared tokens; serif prose; code theme |
-| Welcome screen, status bar, icon system | In progress | React components |
-| Fix `Mod+B` conflict; preserve CRLF/BOM | Next | Small, high-trust fixes |
-| Visual regression screenshots | Next | `docs/design/screenshots/` |
+| Light/dark/system token system | Done | `src/styles/tokens.css`, `src/styles/globals.css` |
+| Editor/preview typography parity | Done | Shared tokens; serif prose; code theme |
+| Welcome screen, status bar, icon system | Done | React components |
+| Fix `Mod+B` conflict; preserve CRLF/BOM | In progress | Sidebar moved to `Mod+\`; CRLF/BOM next |
+| Visual regression screenshots | Done | `docs/design/screenshots/` |
 
 **Exit criteria:** light/dark screenshots of welcome, workspace, palette,
 settings, and focus mode; no hardcoded colors in components; `npm run verify`

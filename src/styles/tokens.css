@@ -1,0 +1,98 @@
+/* Canonical semantic tokens. See DESIGN.md for the roles and contrast rules. */
+:root {
+  color-scheme: light;
+
+  --canvas: #faf7f1;
+  --surface: #f2ece2;
+  --surface-raised: #fffdf8;
+  --surface-sunken: #f5efe5;
+  --text-primary: #201c18;
+  --text-secondary: #5f574e;
+  --text-tertiary: #6e6459;
+  --border: #e2d8ca;
+  --border-strong: #d2c3b1;
+  --accent: #a6532f;
+  --accent-hover: #8c4426;
+  --accent-soft: #f7ebe2;
+  --accent-contrast: #fffdf8;
+  --selection: rgba(166, 83, 47, 0.18);
+  --success: #46704d;
+  --warning: #8f5f18;
+  --danger: #b33a3a;
+  --code-bg: #f1e8db;
+  --code-border: #e4d8c7;
+  --focus-ring: rgba(166, 83, 47, 0.45);
+  --overlay: rgba(20, 18, 16, 0.38);
+  --editor-active-line: rgba(32, 28, 24, 0.018);
+  --scrollbar-thumb: rgba(32, 28, 24, 0.18);
+  --scrollbar-thumb-hover: rgba(32, 28, 24, 0.3);
+
+  --app-font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --app-font-prose: "Newsreader", "Iowan Old Style", Charter, Georgia, serif;
+  --app-font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+
+  --editor-font-size: 17px;
+  --editor-line-height: 1.7;
+  --editor-pad-x: 48px;
+  --preview-font-size: 18px;
+  --preview-line-height: 1.72;
+  --preview-measure: 68ch;
+  --editor-measure: 76ch;
+
+  --app-radius-sm: 6px;
+  --app-radius-md: 10px;
+  --app-radius-lg: 14px;
+
+  --app-shadow-1: 0 1px 2px rgba(32, 28, 24, 0.05);
+  --app-shadow-2: 0 12px 32px rgba(32, 28, 24, 0.12);
+  --app-shadow-3: 0 24px 64px rgba(32, 28, 24, 0.18);
+
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+  --motion-slow: 240ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --header-h: 48px;
+  --status-h: 28px;
+  --sidebar-w: 264px;
+}
+
+[data-theme="graphite"] {
+  color-scheme: dark;
+
+  --canvas: #171513;
+  --surface: #1e1b18;
+  --surface-raised: #26221e;
+  --surface-sunken: #141210;
+  --text-primary: #eae4da;
+  --text-secondary: #b3a99c;
+  --text-tertiary: #948a7d;
+  --border: #332e28;
+  --border-strong: #463e35;
+  --accent: #e09166;
+  --accent-hover: #f0a77c;
+  --accent-soft: #3a2a22;
+  --accent-contrast: #1a1512;
+  --selection: rgba(224, 145, 102, 0.22);
+  --success: #7fb08a;
+  --warning: #d6a85a;
+  --danger: #e07a7a;
+  --code-bg: #211d19;
+  --code-border: #3a342d;
+  --focus-ring: rgba(224, 145, 102, 0.5);
+  --overlay: rgba(0, 0, 0, 0.55);
+  --editor-active-line: rgba(234, 228, 218, 0.028);
+  --scrollbar-thumb: rgba(234, 228, 218, 0.16);
+  --scrollbar-thumb-hover: rgba(234, 228, 218, 0.28);
+
+  --app-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --app-shadow-2: 0 16px 36px rgba(0, 0, 0, 0.45);
+  --app-shadow-3: 0 28px 72px rgba(0, 0, 0, 0.55);
+}
+
+@media (max-width: 900px) {
+  :root {
+    --editor-pad-x: 24px;
+    --preview-font-size: 17px;
+  }
+}

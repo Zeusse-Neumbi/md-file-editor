@@ -198,6 +198,9 @@ Source layout:
   on first load.
 - Do not use `white`, `black`, `gray-*`, or raw hex values in components; use
   semantic tokens.
+- Do not add unlayered element resets like `button { color: inherit; font: inherit; }`.
+  Tailwind preflight already handles form inheritance; unlayered resets beat the
+  utility layer and break button colors/sizes.
 - Do not use emoji as icons. Use the established 1.5px stroke icon family.
 - `Cmd+B` is bold. The sidebar is `Cmd+\`. Do not reintroduce the conflict.
 - The preview must not import `highlight.js/styles/github.css`; define code

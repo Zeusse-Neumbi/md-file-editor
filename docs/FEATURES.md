@@ -97,7 +97,7 @@ this file tracks what exists, what is next, and how each feature is accepted.
 
 | ID | Feature | Priority | Status | Acceptance criteria |
 | --- | --- | --- | --- | --- |
-| UI-001 | Paper/Graphite/System themes | P0 | In progress | Theme applied before paint; editor/preview parity; no flash; system change is live; all screens covered. |
+| UI-001 | Paper/Graphite/System themes | P0 | Shipped | Theme applied before paint; editor/preview parity; no flash; system change is live; all screens covered. |
 | UI-002 | Typography presets | P1 | Planned | Editorial/Studio/Mono; font size and reading width; persisted; preview/editor share tokens; no layout break at 200% zoom. |
 | UI-003 | Welcome screen | P0 | In progress | New document, open file, open folder, recent files, sample guide, drag-drop hint, privacy line; keyboard focus on open. |
 | UI-004 | Status bar | P0 | In progress | Save state, words, characters, reading time, cursor, mode, encoding; 28px; aria-live only for save state; no overflow at 1024px. |
@@ -153,7 +153,7 @@ this file tracks what exists, what is next, and how each feature is accepted.
 | ID | Feature | Priority | Status | Acceptance criteria |
 | --- | --- | --- | --- | --- |
 | QUAL-001 | Layered tests | P0 | Shipped | Rust, store, component, E2E, desktop MCP; `npm run verify`; new behavior has lowest-layer tests. |
-| QUAL-002 | Visual regression | P1 | Planned | Screenshots for welcome/workspace/palette/settings/focus in light/dark/narrow; diff review on UI PRs. |
+| QUAL-002 | Visual regression | P1 | In progress | Screenshots for welcome/workspace/palette/settings/focus in light/dark/narrow; diff review on UI PRs. |
 | QUAL-003 | Performance budgets | P1 | Planned | Startup, keystroke, preview, search, memory measured in CI or a repeatable benchmark; regressions flagged. |
 | QUAL-004 | Cross-platform matrix | P1 | Planned | macOS, Windows, Linux smoke test for open/save/watcher/print/window/menus; documented results. |
 | QUAL-005 | Docs and ADRs | P0 | In progress | PRODUCT, FEATURES, UX, DESIGN, ACCESSIBILITY, KEYBOARD, ROADMAP, ARCHITECTURE, ADRs kept current. |
