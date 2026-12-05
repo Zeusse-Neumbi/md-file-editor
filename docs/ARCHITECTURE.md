@@ -26,6 +26,8 @@ flowchart LR
 | Hooks | `src/hooks/` | Autosave debounce, debug startup target |
 | IPC client | `src/lib/ipc.ts` | The only frontend surface for Tauri commands |
 | Markdown | `src/lib/markdown.ts` | GFM rendering, highlight.js, DOMPurify |
+| Editor theme | `src/lib/editorTheme.ts` | CodeMirror typography, syntax colors, selection |
+| Design tokens | `src/styles/tokens.css` | Paper/Graphite roles, type, spacing, motion |
 | File picker | `src/lib/filePicker.ts` | Native dialog wrappers |
 | Rust entry | `src-tauri/src/lib.rs` | Plugins, command registry, setup |
 | Rust commands | `src-tauri/src/commands/` | File and app operations |

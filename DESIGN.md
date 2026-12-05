@@ -378,7 +378,8 @@ over borders, and borders over shadows.
 
 - WCAG 2.2 AA: 4.5:1 for body text, 3:1 for large text and UI boundaries.
 - Visible `:focus-visible` ring on every interactive element:
-  `0 0 0 2px var(--canvas), 0 0 0 4px var(--focus-ring)`.
+  2px solid `var(--focus-ring)` with a 2px offset. Compact rows use an inset
+  ring (`outline-offset: -2px`).
 - Full keyboard path: header → tabs → sidebar → editor → inspector → status.
 - File tree uses the ARIA tree pattern (`role="tree"`, `treeitem`,
   `aria-expanded`, `aria-current`).

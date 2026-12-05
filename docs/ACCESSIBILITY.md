@@ -93,7 +93,7 @@ Requirements:
 
 ## 6. Focus
 
-- `:focus-visible` ring: 2px accent-in-canvas + 2px accent ring, offset 2px.
+- `:focus-visible` ring: 2px solid `--focus-ring`, offset 2px.
 - In compact rows (tree, tabs, outline, palette), use inset focus (`-2px`) so
   the ring does not collide with adjacent rows.
 - Focus is never hidden by `overflow: hidden` without a visible alternative.

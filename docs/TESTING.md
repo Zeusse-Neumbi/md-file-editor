@@ -161,6 +161,10 @@ Current reference screenshots:
 - `docs/design/screenshots/prototype-focus-mode.png`
 - `docs/design/screenshots/prototype-write-mode.png`
 - `docs/design/screenshots/prototype-narrow.png`
+- `docs/design/screenshots/app-welcome-light.png`
+- `docs/design/screenshots/app-welcome-dark.png`
+- `docs/design/screenshots/app-workspace-light.png`
+- `docs/design/screenshots/app-workspace-dark.png`
 
 ## Accessibility tests
 
