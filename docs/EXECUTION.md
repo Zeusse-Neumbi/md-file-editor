@@ -313,6 +313,7 @@ bootstrap leaves are exempt from commands not yet delivered; use `git diff
 npm run verify          # required full gate
 npm run test:e2e        # renderer/user-flow changes
 npm run check:size      # PR size guard (≤400)
+npm run check:file-size # 500-line coding-file guard
 npm run check:atids -- --github          # ATID coverage at G5/G6
 npm run check:issue-ready -- --issue <n> # or --file <path>
 npm run check:evidence -- --pr <n>       # structured evidence at G3
@@ -330,6 +331,8 @@ A leaf is done only when:
   path, visible focus, and light/dark/narrow checks.
 - Security-sensitive leaves have a T4 security verdict.
 - The diff is ≤400 lines (target ≤350) and the evidence comment is complete.
+- No coding file exceeds 500 lines; `npm run check:file-size` passes and a
+  baselined file has not grown. Split leaves #71–#73 remove the baseline.
 - Docs are updated and the reviewer verdict is `APPROVE`.
 - The PR is merged and the issue is closed.
 

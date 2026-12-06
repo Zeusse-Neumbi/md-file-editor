@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import agents from "../../AGENTS.md?raw";
 import execution from "../../docs/EXECUTION.md?raw";
 import readme from "../../docs/README.md?raw";
 
@@ -57,5 +58,19 @@ describe("execution program", () => {
     expect(execution).not.toContain("TODO");
     expect(execution).not.toContain("TBD");
     expect(readme).toContain("EXECUTION.md");
+  });
+
+  it("AT-00.1.9-1: the agent entry point and protocol carry the coding-file limit", () => {
+    expect(agents).toContain("docs/EXECUTION.md");
+    expect(agents.replace(/\s+/g, " ")).toContain(
+      "`npm run check:file-size` runs in `npm run check:js`",
+    );
+    expect(execution.replace(/\s+/g, " ")).toContain(
+      "npm run check:file-size # 500-line coding-file guard",
+    );
+    for (const phrase of ["500 lines", "check:file-size"]) {
+      expect(agents).toContain(phrase);
+      expect(execution).toContain(phrase);
+    }
   });
 });
