@@ -4,17 +4,13 @@
 
 const REQUIRED_FIELDS = ["ATIDs", "Commands", "Diff", "Reviewer", "Docs"];
 
-function normalize(text) {
-  return (text ?? "").replace(/^### /gm, "### ");
-}
-
 function hasField(text, field) {
   const pattern = new RegExp(`^-\\s*${field}\\s*:`, "im");
   return pattern.test(text);
 }
 
 export function validateEvidence(text, { ui = false } = {}) {
-  const body = normalize(text);
+  const body = text ?? "";
   const errors = [];
 
   if (!/^###\s*Evidence\s*$/m.test(body)) {
@@ -29,8 +25,8 @@ export function validateEvidence(text, { ui = false } = {}) {
     errors.push("ATIDs must include at least one AT- identifier");
   }
 
-  if (!/->\s*(pass|fail)\b/i.test(body) && !/\b(pass|fail)\b/i.test(body)) {
-    errors.push("Commands must include a pass or fail result");
+  if (!/^\s*-\s+.*(?:->|→)\s*(?:pass|fail)\b/im.test(body)) {
+    errors.push("Commands must include a '-> pass' or '-> fail' result");
   }
 
   const diff = /Diff:\s*(\d+)\s*changed lines/i.exec(body);
@@ -46,8 +42,11 @@ export function validateEvidence(text, { ui = false } = {}) {
     errors.push("Reviewer verdict is CHANGES; the leaf cannot merge");
   }
 
-  if (ui && !hasField(body, "Screenshot")) {
-    errors.push("UI evidence requires a Screenshot field");
+  if (ui) {
+    const screenshot = /^-\s*Screenshot:\s*(\S.+)$/im.exec(body);
+    if (!screenshot || !/[/.]/.test(screenshot[1].trim())) {
+      errors.push("UI evidence requires a Screenshot path");
+    }
   }
 
   return { valid: errors.length === 0, errors };

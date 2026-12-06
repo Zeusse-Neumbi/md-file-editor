@@ -17,9 +17,11 @@ describe("evidence ledger", () => {
     assert.deepEqual(validateEvidence(VALID), { valid: true, errors: [] });
     assert.match(formatEvidenceReport("00.4.3", { valid: true, errors: [] }), /complete/);
 
-    const noCommands = validateEvidence(VALID.replace("-> pass", ""));
+    const noCommands = validateEvidence(
+      `${VALID.replace("-> pass", "")}The command should pass.\n`,
+    );
     assert.equal(noCommands.valid, false);
-    assert.match(noCommands.errors.join("\n"), /pass or fail/);
+    assert.match(noCommands.errors.join("\n"), /-> pass/);
 
     const noReviewer = validateEvidence(VALID.replace("Reviewer: APPROVE", ""));
     assert.equal(noReviewer.valid, false);
@@ -41,5 +43,12 @@ describe("evidence ledger", () => {
     );
     assert.equal(result.valid, false);
     assert.match(result.errors.join("\n"), /Screenshot/);
+
+    const placeholder = validateEvidence(
+      VALID.replace("docs/design/screenshots/evidence.png", "none"),
+      { ui: true },
+    );
+    assert.equal(placeholder.valid, false);
+    assert.match(placeholder.errors.join("\n"), /Screenshot path/);
   });
 });
