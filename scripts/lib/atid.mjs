@@ -11,16 +11,33 @@ export function extractAtids(text) {
   return [...new Set(matches.map(trimId))].sort();
 }
 
-export function findMissingAtids(issueTexts, testTexts) {
+/** Comment-only references do not count as coverage; tests must name the ID. */
+export function stripCommentLines(text) {
+  return (text ?? "")
+    .split("\n")
+    .filter((line) => !/^\s*(\/\/|\/\*|\*|<!--)/.test(line))
+    .join("\n");
+}
+
+export function summarizeCoverage(issueTexts, testTexts) {
   const expected = new Set(issueTexts.flatMap((text) => extractAtids(text)));
-  const covered = new Set(testTexts.flatMap((text) => extractAtids(text)));
-  return [...expected].filter((id) => !covered.has(id)).sort();
+  const covered = new Set(testTexts.flatMap((text) => extractAtids(stripCommentLines(text))));
+  const missing = [...expected].filter((id) => !covered.has(id)).sort();
+  const orphans = [...covered].filter((id) => !expected.has(id)).sort();
+  return {
+    expected: expected.size,
+    covered: expected.size - missing.length,
+    missing,
+    orphans,
+  };
+}
+
+export function findMissingAtids(issueTexts, testTexts) {
+  return summarizeCoverage(issueTexts, testTexts).missing;
 }
 
 export function findOrphanAtids(issueTexts, testTexts) {
-  const expected = new Set(issueTexts.flatMap((text) => extractAtids(text)));
-  const covered = new Set(testTexts.flatMap((text) => extractAtids(text)));
-  return [...covered].filter((id) => !expected.has(id)).sort();
+  return summarizeCoverage(issueTexts, testTexts).orphans;
 }
 
 export function formatCoverageReport({ expected, covered, missing, orphans }) {

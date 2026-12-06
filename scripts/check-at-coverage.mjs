@@ -2,14 +2,9 @@
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import {
-  extractAtids,
-  findMissingAtids,
-  findOrphanAtids,
-  formatCoverageReport,
-} from "./lib/atid.mjs";
+import { formatCoverageReport, summarizeCoverage } from "./lib/atid.mjs";
 
-const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".md"]);
+const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".rs", ".md"]);
 
 function parseArgs(argv) {
   const options = {
@@ -91,17 +86,12 @@ if (options.github) {
 }
 
 const testTexts = options.testDirs.flatMap((dir) => readDirTexts(dir));
-const expected = new Set(issueTexts.flatMap((text) => extractAtids(text)));
-const covered = new Set(testTexts.flatMap((text) => extractAtids(text)));
-const missing = findMissingAtids(issueTexts, testTexts);
-const orphans = findOrphanAtids(issueTexts, testTexts);
+const summary = summarizeCoverage(issueTexts, testTexts);
 
-console.log(
-  formatCoverageReport({ expected: expected.size, covered: covered.size, missing, orphans }),
-);
+console.log(formatCoverageReport(summary));
 
-if (orphans.length > 0) {
+if (summary.orphans.length > 0) {
   console.log("Orphaned IDs are warnings: a shipped test may outlive its issue.");
 }
 
-process.exit(missing.length > 0 ? 1 : 0);
+process.exit(summary.missing.length > 0 ? 1 : 0);
