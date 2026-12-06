@@ -12,7 +12,7 @@
 
 ## Agent notes
 
-<!-- If an agent produced this change: which checks ran, what was driven with Tauri MCP, and any known gaps. -->
+<!-- If an agent produced this change: which checks ran, what was driven with Tauri MCP, and any known gaps. Use the evidence schema in docs/EXECUTION.md §9 for the completion comment. -->
 
 ## Checklist
 
