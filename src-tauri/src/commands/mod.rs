@@ -8,6 +8,7 @@ use std::sync::Mutex;
 struct AppStateInner {
     current_file: Option<PathBuf>,
     workspace_root: Option<PathBuf>,
+    app_data_dir: Option<PathBuf>,
 }
 
 /// Canonical paths the renderer is allowed to write.
@@ -45,6 +46,30 @@ impl AppState {
         self.inner
             .lock()
             .map(|mut inner| inner.workspace_root = Some(path))
+            .map_err(|_| "App state lock poisoned".to_string())
+    }
+
+    pub fn set_app_data_dir(&self, path: PathBuf) -> Result<(), String> {
+        self.inner
+            .lock()
+            .map(|mut inner| inner.app_data_dir = Some(path))
+            .map_err(|_| "App state lock poisoned".to_string())
+    }
+
+    #[cfg(test)]
+    pub fn with_app_data_dir(path: PathBuf) -> Self {
+        let state = Self::default();
+        if let Ok(mut inner) = state.inner.lock() {
+            inner.app_data_dir = Some(path);
+        }
+        state
+    }
+
+    #[cfg(test)]
+    pub fn app_data_dir(&self) -> Result<Option<PathBuf>, String> {
+        self.inner
+            .lock()
+            .map(|inner| inner.app_data_dir.clone())
             .map_err(|_| "App state lock poisoned".to_string())
     }
 }
