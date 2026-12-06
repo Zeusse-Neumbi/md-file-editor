@@ -13,6 +13,7 @@ document wins and the conflict should be fixed in the same change.
 | How do we meet WCAG 2.2 AA? | [ACCESSIBILITY.md](ACCESSIBILITY.md) |
 | What is the delivery order and what are the exit criteria? | [ROADMAP.md](ROADMAP.md) |
 | How do the pieces fit together? | [ARCHITECTURE.md](ARCHITECTURE.md) |
+| What shapes cross module, IPC, and event boundaries? | [CONTRACTS.md](CONTRACTS.md) |
 | Why was this built this way? | [DECISIONS.md](DECISIONS.md) and [adr/](adr/README.md) |
 | How do I test or drive the UI? | [TESTING.md](TESTING.md) |
 | What are the security boundaries? | [SECURITY_MODEL.md](SECURITY_MODEL.md) |
