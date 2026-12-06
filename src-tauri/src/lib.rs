@@ -1,12 +1,23 @@
 mod commands;
 mod models;
 
+#[cfg(test)]
+mod test_support;
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .manage(commands::AppState::default());
+        .manage(commands::AppState::default())
+        .setup(|app| {
+            use tauri::Manager;
+
+            if let Ok(path) = app.path().app_data_dir() {
+                let _ = app.state::<commands::AppState>().set_app_data_dir(path);
+            }
+            Ok(())
+        });
 
     // Development-only: lets coding agents inspect and drive the running app.
     // Never register this bridge in a release build.
