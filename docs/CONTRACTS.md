@@ -213,9 +213,11 @@ type WorkspaceEvent =
 
 ## 8. IPC commands
 
-The frozen v1 command list is validated by `npm run check:ipc` and
-[`../src/lib/ipc.ts`](../src/lib/ipc.ts). New commands are added to both the Rust
-registry and the TypeScript wrapper in the same PR.
+The implemented command list is checked by `npm run check:ipc` against
+[`../src/lib/ipc.ts`](../src/lib/ipc.ts). Planned commands below are a planning
+contract, not callable until the Rust command and TypeScript wrapper land
+together in the same PR. [`../src/types/contracts.ts`](../src/types/contracts.ts)
+mirrors the full list.
 
 Existing: `open_file`, `save_file`, `open_directory`, `check_file_status`,
 `get_path_kind`, `get_app_version`, `get_app_name`, `get_dev_startup_target`.
@@ -237,7 +239,9 @@ Rules:
 
 ## 9. Error and state copy
 
-These strings are asserted by tests and must not change without a `spec-change`:
+These strings are the target copy and must not change without a `spec-change`.
+The current store has interim wording for some save/conflict toasts; M2 aligns
+it with this table.
 
 | State | Copy |
 | --- | --- |
