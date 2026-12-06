@@ -19,8 +19,6 @@ describe("test harness", () => {
       content: "# Harness",
       is_modified: false,
     });
-    vi.mocked(ipc.checkFileStatus).mockResolvedValue([true, 100]);
-
     await useEditorStore.getState().openFile("/test/harness.md");
     expect(useEditorStore.getState().currentFilePath).toBe("/test/harness.md");
     expect(useEditorStore.getState().currentContent).toBe("# Harness");

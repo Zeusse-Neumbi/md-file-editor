@@ -1,30 +1,14 @@
-import { useEditorStore } from "../../stores/useEditorStore";
+import { __resetStoreInternals, useEditorStore } from "../../stores/useEditorStore";
 
 type EditorStoreState = ReturnType<typeof useEditorStore.getState>;
 
-const INITIAL_STATE = {
-  currentFilePath: null,
-  currentContent: "",
-  savedContent: "",
-  isModified: false,
-  lastKnownMtime: null,
-  externalChangeDetected: false,
-  conflictRevision: 0,
-  workspacePath: null,
-  fileTree: [],
-  isLoadingFileTree: false,
-  isSidebarOpen: true,
-  isAutosaveEnabled: true,
-  saveStatus: "saved",
-  toastMessage: null,
-  toastType: "info",
-} satisfies Partial<EditorStoreState>;
-
 /**
  * Reset the editor store to a clean state between tests. Clears the toast timer
- * first so a previous test cannot dismiss a later toast.
+ * and the module-level save/open coordination first so one test cannot leak into
+ * the next.
  */
 export function resetEditorStore(overrides: Partial<EditorStoreState> = {}): void {
   useEditorStore.getState().dismissToast();
-  useEditorStore.setState({ ...INITIAL_STATE, ...overrides });
+  __resetStoreInternals();
+  useEditorStore.setState({ ...useEditorStore.getInitialState(), ...overrides }, true);
 }

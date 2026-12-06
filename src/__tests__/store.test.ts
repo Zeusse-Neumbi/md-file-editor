@@ -1,42 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useEditorStore } from "../stores/useEditorStore";
 
-// Mock the IPC module
-vi.mock("../lib/ipc", () => ({
-  openFile: vi.fn(),
-  saveFile: vi.fn(),
-  openDirectory: vi.fn(),
-  checkFileStatus: vi.fn(),
-  getPathKind: vi.fn(),
-  getAppVersion: vi.fn(),
-  getAppName: vi.fn(),
-  getDevStartupTarget: vi.fn(),
-}));
+vi.mock("../lib/ipc", async () => (await import("./helpers/ipc")).createIpcMock());
 
 import * as ipc from "../lib/ipc";
-
-type StoreState = ReturnType<typeof useEditorStore.getState>;
-
-function resetStore(overrides: Partial<StoreState> = {}) {
-  useEditorStore.setState({
-    currentFilePath: null,
-    currentContent: "",
-    savedContent: "",
-    isModified: false,
-    lastKnownMtime: null,
-    externalChangeDetected: false,
-    conflictRevision: 0,
-    workspacePath: null,
-    fileTree: [],
-    isLoadingFileTree: false,
-    isSidebarOpen: true,
-    isAutosaveEnabled: true,
-    saveStatus: "saved",
-    toastMessage: null,
-    toastType: "info",
-    ...overrides,
-  });
-}
+import { resetEditorStore } from "./helpers/store";
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -54,7 +22,7 @@ describe("useEditorStore", () => {
     vi.clearAllMocks();
     vi.mocked(ipc.saveFile).mockResolvedValue(undefined);
     vi.mocked(ipc.checkFileStatus).mockResolvedValue([true, 100]);
-    resetStore();
+    resetEditorStore();
   });
 
   afterEach(() => {
