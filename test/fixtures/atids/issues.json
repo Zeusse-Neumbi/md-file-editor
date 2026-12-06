@@ -1,0 +1,7 @@
+[
+  {
+    "number": 1,
+    "title": "Covered fixture",
+    "body": "AT-1-1: the fixture is covered by a test title."
+  }
+]
