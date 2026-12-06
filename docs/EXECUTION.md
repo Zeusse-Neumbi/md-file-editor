@@ -57,7 +57,9 @@ Milestone (M0–M9)
 | M8 | Settings and export | v0.5 | Settings, typography, export, print |
 | M9 | OS and release | v1.0 | Menus, associations, updater, audit |
 
-GitHub issues are the source of truth for execution state. A seed manifest may
+If this table and [`ROADMAP.md`](ROADMAP.md) disagree, ROADMAP wins; raise a
+`spec-change` instead of following the table. GitHub issues are the source of
+truth for execution state. A seed manifest may
 exist only to create issues reproducibly; once created, issue bodies, labels,
 comments, and PRs are canonical.
 
@@ -77,11 +79,9 @@ Labels:
 | `design-change` | Requires approved design issue and human notification |
 | `spec-change` | Changes behavior described in `PRODUCT.md` |
 | `needs-human` | A human checklist item is attached |
-| `blocked` | Cannot proceed without a decision or dependency |
-| `ready` | Passed the readiness linter and all blockers are closed |
+| `blocked` / `ready` / `in-progress` | Workflow state: dependency, claimable, claimed |
 
-Project fields: `Status` (`Ready`, `Claimed`, `In progress`, `In review`,
-`Blocked`, `Done`), `Wave`, `Epic`, `Tier`, `Estimate`, `Gate`, `Blocked by`.
+Project fields: `Status`, `Wave`, `Epic`, `Tier`, `Estimate`, `Gate`, `Blocked by`.
 Leaf workers are T0–T3; T4 is the orchestrator, epic architect, and security
 reviewer. A T2 leaf escalates to a T3 rescue implementer, then to a human.
 
@@ -128,7 +128,7 @@ Tier: T0–T3. Reviewer: T3/T4.
 
 ## Size guard
 Estimated changed lines: N (plan ≤350; hard cap 400).
-If the implementation exceeds 350, split a sibling task. Never merge above 400.
+351–400 needs a recorded size note in the issue; never merge above 400.
 
 ## Out of scope
 Explicit exclusions.
@@ -180,7 +180,8 @@ one without a `spec-change` issue.
    `origin/main`. A claim with no commit or comment for 60 minutes returns to
    `Ready`; no two workers may hold the same issue.
 3. Load the context pack: issue body, contract slice, allowed files, two
-   analogous examples, test commands. No full repository read.
+   analogous examples, test commands, and `AGENTS.md` plus the relevant
+   PRODUCT/UX/DESIGN/SECURITY/KEYBOARD sections. Do not guess from the summary.
 4. Add the failing ATID test. The test must fail for the stated reason.
 5. Implement the smallest change that passes.
 6. Run the fast lane: focused test, typecheck, lint, `npm run check:size`.
@@ -232,6 +233,7 @@ The orchestrator never implements; it routes. Workers start fresh per leaf.
 | Leaf worker, mechanical | T0 | Free/fast | Docs, renames, simple components, fixtures |
 | Leaf worker, standard | T1 | Free/mid | Normal feature leaves with clear patterns |
 | Leaf worker, complex | T2 | High thinking | Document model, editor state, parser, watcher, sanitizer, a11y |
+| Leaf worker, rescue | T3 | High thinking | T2 escalation rescue; then a human |
 | Leaf reviewer | T3 | High thinking | Spec, tests, size, contracts, docs, UX |
 | Security reviewer | T4 | Best reasoning | Sanitizer, CSP, paths, watcher, file operations |
 | Docs writer | T0/T1 | Free/mid | PRODUCT/FEATURES/UX/DESIGN updates |
@@ -239,8 +241,7 @@ The orchestrator never implements; it routes. Workers start fresh per leaf.
 
 Escalation triggers:
 
-- Two failed test cycles → next tier.
-- Two reviewer rejections → next tier or split.
+- Two failed test cycles or two reviewer rejections → next tier or split.
 - Diff >400 lines → split; never merge.
 - Any contract, sanitizer, CSP, path, watcher, or file-operation change → T2+
   implementation and T4 security review.
@@ -263,7 +264,8 @@ Lanes:
 | --- | --- | --- |
 | Rust commands | `src-tauri/src/commands/**` | 2, except shared models |
 | Renderer state | `src/stores/**`, `src/hooks/**` | 1 |
-| UI | `src/components/**`, `src/styles/**`, `src/features/**` UI | 2, primitives serialized |
+| UI | `src/components/**`, `src/styles/**` | 2, primitives serialized |
+| Features | `src/features/{documents,workspace,search,markdown,settings}/**` | 1 each |
 | Markdown | `src/lib/markdown.ts`, preview renderers | 1 |
 | IPC and contracts | `src/lib/ipc.ts`, `src-tauri/src/lib.rs`, `src-tauri/src/models.rs`, `src/types/contracts.ts` (after 00.3.1) | 1 |
 | Docs and tests | `docs/**`, `test/**`, `src/__tests__/**` | parallel |
@@ -298,27 +300,27 @@ comment, it is not done.
 - Diff over 400: split before merge.
 - Missing decision: create a `decision` issue, label it `blocked`, notify the
   human, and move to an independent leaf.
-- CI flake: quarantine with an issue; do not raise timeouts to hide the race.
-- Three failed attempts at the highest tier: stop the leaf, re-plan the story,
-  and notify the human. Do not merge partial work without a flag.
+- CI flake: quarantine with an issue; never raise timeouts. After three failed
+  attempts at the highest tier, stop, re-plan, and notify the human.
+- Do not merge partial work without a flag.
 
 ## 11. Human checklist
 
 `needs-human` issues are generated at each epic gate. They are non-blocking
 during development and blocking at the release gate. Typical items:
 
-- Visual review of light/dark/narrow screenshots.
-- macOS/Windows/Linux smoke test for native dialogs, menus, watcher, print.
+- Visual review of light/dark/narrow screenshots plus final copy and design.
+- macOS/Windows/Linux smoke test for dialogs, menus, watcher, print, and one
+  destructive file operation on a disposable workspace.
 - Screen-reader pass (VoiceOver/NVDA/Orca).
-- Signing, notarization, update round-trip.
-- Destructive file operation on a disposable workspace.
-- Final copy and design review.
+- Signing, notarization, and update round-trip.
 
 ## 12. Commands
 
 These commands are delivered by M0 leaves 00.1.2, 00.1.3, 00.4.1–00.4.3, and
-00.5.1–00.5.6. A wave cannot enter G0 until the commands it needs exist. Until
-then, the reviewer runs the focused test directly.
+00.5.1–00.5.6. A wave cannot enter G0 until the commands it needs exist. M0
+leaves that create a missing command are exempt from that command's gate until
+it lands; focused tests plus reviewer inspection apply.
 
 ```bash
 npm run verify          # required full gate
@@ -329,24 +331,20 @@ npm run check:issue-ready -- <file|issue-number>
 npm run test:scripts    # script unit tests
 npm run seed:labels     # create/update GitHub labels
 npm run seed:milestones # create/update milestones
-npm run seed:issues     # create M0 issues from the manifest
 ```
 
 ## 13. Definition of done
 
 A leaf is done only when:
 
-- The ATID test exists, failed first, and now passes.
-- `npm run verify` passes.
+- The ATID test exists, failed first, now passes, and `npm run verify` passes.
 - UI leaves pass `npm run test:e2e`, include a screenshot, and have a keyboard
   path, visible focus, and light/dark/narrow checks.
 - Security-sensitive leaves have a T4 security verdict.
 - The diff is ≤400 lines (target ≤350) and the evidence comment is complete.
-- Docs touched by the change are updated.
-- The reviewer verdict is `APPROVE`.
+- Docs are updated and the reviewer verdict is `APPROVE`.
 - The PR is merged and the issue is closed.
 
-A story is done only when its SAT tests, E2E flow, docs, and story review pass.
-An epic is done only when its epic gate passes and its human checklist is
-generated. The program is done only when every epic is done and the release
-checklist is complete.
+A story is done when SAT tests, E2E, docs, and story review pass. An epic is
+done when its gate passes and its human checklist is generated. The program is
+done when every epic and the release checklist are complete.
