@@ -63,6 +63,16 @@ npm run check:versions  # package.json / tauri.conf.json / Cargo.toml
 These are intentionally simple string checks. They catch the most common multi-file drift without
 adding code generation. If the checks fail, fix the source; do not weaken the script.
 
+## Coding file size
+
+No tracked `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.rs`, `.css`, or `.html` file
+may exceed 500 lines. `npm run check:file-size` runs in `check:js`.
+
+Existing over-limit files are ratcheted in `scripts/file-size-baseline.json`:
+they may not grow and must be split into smaller modules. Run
+`npm run check:file-size -- --write-baseline` only after a split; never use it
+to bless a new large file.
+
 ## Browser E2E
 
 `test/e2e` uses `@wdio/tauri-service` in browser mode. It runs the Vite frontend in Chrome,
