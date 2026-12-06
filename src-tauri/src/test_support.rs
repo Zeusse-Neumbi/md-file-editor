@@ -84,7 +84,6 @@ mod tests {
     use super::*;
     use crate::commands::AppState;
 
-    // AT-00.2.1-1: TempWorkspace isolates files and cleans up.
     #[test]
     fn temp_workspace_isolates_files() {
         let root;
@@ -93,7 +92,11 @@ mod tests {
             root = workspace.path().to_path_buf();
 
             let file = workspace.file("nested/note.md", "# Note");
-            assert_eq!(fs::read_to_string(&file).unwrap(), "# Note");
+            assert_eq!(
+                fs::read_to_string(&file).unwrap(),
+                "# Note",
+                "AT-00.2.1-1: temp workspace stores file content"
+            );
             assert_eq!(
                 workspace.canonical("nested/note.md"),
                 fs::canonicalize(&file).unwrap()
