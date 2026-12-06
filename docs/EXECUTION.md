@@ -24,8 +24,7 @@ Design is frozen. A change to `DESIGN.md`, design tokens, or an established
 visual pattern needs a `design-change` issue and human notification before code.
 A behavior change needs a `spec-change` issue linked to `PRODUCT.md`. Updates
 that only record already-approved behavior are normal docs work. The reviewer
-blocks a PR that touches these surfaces without the matching label; a CI path
-check lands with 00.5.3.
+blocks a PR that touches these surfaces without the matching label.
 
 ## 2. Issue hierarchy
 
@@ -71,13 +70,14 @@ Labels:
 | --- | --- |
 | `type:epic` / `type:story` / `type:task` | Hierarchy |
 | `wave:0` … `wave:9` | Milestone |
-| `area:documents`, `area:workspace`, `area:markdown`, `area:editor`, `area:ui`, `area:ipc`, `area:command`, `area:release` | Ownership lane |
+| `area:documents`, `area:workspace`, `area:markdown`, `area:editor`, `area:ui`, `area:ipc`, `area:release` | Ownership lane |
 | `tier:T0` … `tier:T4` | Model tier required; T4 is review/authority only |
 | `size:s` / `size:m` / `size:l` | Estimated changed lines |
 | `risk:low` / `risk:medium` / `risk:high` | Review depth |
 | `security-review` | Sanitizer, CSP, paths, watcher, file operations |
 | `design-change` | Requires approved design issue and human notification |
 | `spec-change` | Changes behavior described in `PRODUCT.md` |
+| `contract-change` | Changes a frozen contract in `CONTRACTS.md`; requires T4 review |
 | `needs-human` | A human checklist item is attached |
 | `blocked` / `ready` / `in-progress` | Workflow state: dependency, claimable, claimed |
 
@@ -141,7 +141,7 @@ Rules:
 - The ATID is part of the test name: `it("AT-02.1.4-1: ...", ...)`.
 - Stories use `describe("SAT-xx.y: ...")`; epics use
   `describe("EAT-EP-xx: ...")`. G5/G6 fail when the matching tests are missing.
-- `npm run check:atids` checks all three prefixes and fails on missing coverage.
+- `npm run check:atids -- --github` checks all three prefixes and fails on missing coverage. Run it at G5/G6, not on every leaf PR.
 - Stories add `SAT-xx.y` tests that prove cross-leaf integration.
 - Epics add `EAT-EP-xx` tests that prove the story set end to end.
 - The traceability chain is `ATID → SAT → EAT → release checklist`.
@@ -304,8 +304,8 @@ during development and blocking at the release gate. Typical items:
 
 ## 12. Commands
 
-These commands are delivered by M0 leaves 00.1.2, 00.1.3, 00.4.1–00.4.3, and
-00.5.1–00.5.6. A wave cannot start until the commands it needs exist. All M0
+These commands are delivered by M0 leaves 00.1.2–00.1.5, 00.4.1–00.4.3, and
+00.5.1–00.5.7. A wave cannot start until the commands it needs exist. All M0
 bootstrap leaves are exempt from commands not yet delivered; use `git diff
 --numstat` for size and reviewer inspection until `check:size` lands.
 
@@ -313,8 +313,9 @@ bootstrap leaves are exempt from commands not yet delivered; use `git diff
 npm run verify          # required full gate
 npm run test:e2e        # renderer/user-flow changes
 npm run check:size      # PR size guard (≤400)
-npm run check:atids     # ATID coverage (GitHub or local fixture)
-npm run check:issue-ready -- <file|issue-number>
+npm run check:atids -- --github          # ATID coverage at G5/G6
+npm run check:issue-ready -- --issue <n> # or --file <path>
+npm run check:evidence -- --pr <n>       # structured evidence at G3
 npm run test:scripts    # script unit tests
 npm run seed:labels     # create/update GitHub labels
 npm run seed:milestones # create/update milestones

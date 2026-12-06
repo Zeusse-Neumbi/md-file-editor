@@ -89,7 +89,6 @@ affects the renderer or a user flow. CI runs both.
 | How do we meet WCAG 2.2 AA? | `docs/ACCESSIBILITY.md` |
 | What is the delivery order? | `docs/ROADMAP.md` |
 | How do the pieces fit together? | `docs/ARCHITECTURE.md` |
-| How is the delivery program executed? | `docs/EXECUTION.md` |
 | Why was this built this way? | `docs/DECISIONS.md`, `docs/adr/` |
 | How do I test or drive the UI? | `docs/TESTING.md` |
 | What are the security boundaries? | `docs/SECURITY_MODEL.md` |

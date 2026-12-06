@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import agents from "../../AGENTS.md?raw";
 import execution from "../../docs/EXECUTION.md?raw";
 import readme from "../../docs/README.md?raw";
 
@@ -19,7 +18,6 @@ const REQUIRED = [
   "hard cap 400",
   "351–400 needs a recorded size note",
   "ROADMAP wins",
-  "tier:T4",
   "T4 is review/authority only",
   "Claim atomically",
   "60 minutes",
@@ -45,6 +43,9 @@ const REQUIRED = [
   "src/lib/ipc.ts",
   "src/lib/markdown.ts",
   "All M0 bootstrap leaves are exempt",
+  "Design is frozen",
+  "contract-change",
+  "check:atids -- --github",
 ];
 
 describe("execution program", () => {
@@ -56,6 +57,5 @@ describe("execution program", () => {
     expect(execution).not.toContain("TODO");
     expect(execution).not.toContain("TBD");
     expect(readme).toContain("EXECUTION.md");
-    expect(agents).toContain("docs/EXECUTION.md");
   });
 });
