@@ -43,7 +43,8 @@
     "prepare": "git config core.hooksPath .githooks || true",
     "check:contrast": "node scripts/check-contrast.mjs",
     "seed:labels": "node scripts/seed-labels.mjs",
-    "seed:milestones": "node scripts/seed-milestones.mjs"
+    "seed:milestones": "node scripts/seed-milestones.mjs",
+    "check:atids": "node scripts/check-at-coverage.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",
