@@ -40,7 +40,9 @@
     "check:rust": "cargo fmt --manifest-path src-tauri/Cargo.toml -- --check && cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings && cargo test --locked --manifest-path src-tauri/Cargo.toml",
     "verify": "npm run check:js && npm run build && npm run check:rust",
     "prepare": "git config core.hooksPath .githooks || true",
-    "check:contrast": "node scripts/check-contrast.mjs"
+    "check:contrast": "node scripts/check-contrast.mjs",
+    "seed:labels": "node scripts/seed-labels.mjs",
+    "seed:milestones": "node scripts/seed-milestones.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",
