@@ -26,14 +26,29 @@ function indexOf(tier) {
   return index === -1 ? 0 : index;
 }
 
+function normalizeTier(value, reasons) {
+  if (value === undefined) return undefined;
+  if (value === "T4") {
+    reasons.push("authority-tier-clamped");
+    return "T3";
+  }
+  if (!TIERS.includes(value)) {
+    reasons.push("invalid-tier-defaulted-to-T2");
+    return "T2";
+  }
+  return value;
+}
+
 export function escalate(tier) {
   const next = Math.min(indexOf(tier) + 1, TIERS.length - 1);
   return TIERS[next];
 }
 
 export function chooseTier(issue = {}, signals = {}) {
-  let tier = issue.tier ?? CLASS_TIER[issue.class ?? "standard"] ?? "T1";
   const reasons = [];
+  const baseTier =
+    normalizeTier(issue.tier, reasons) ?? CLASS_TIER[issue.class ?? "standard"] ?? "T1";
+  let tier = baseTier;
 
   if (issue.security || signals.securityLabel) {
     if (indexOf(tier) < indexOf("T2")) tier = "T2";
@@ -43,15 +58,17 @@ export function chooseTier(issue = {}, signals = {}) {
     if (indexOf(tier) < indexOf("T3")) tier = "T3";
     reasons.push("contract-change");
   }
-  if (signals.currentTier && indexOf(signals.currentTier) > indexOf(tier)) {
-    tier = signals.currentTier;
+  const currentTier = normalizeTier(signals.currentTier, reasons);
+  if (currentTier && indexOf(currentTier) > indexOf(tier)) {
+    tier = currentTier;
     reasons.push("sticky-escalation");
   }
 
+  const mustSplit = (signals.diffLines ?? 0) > 400;
   const triggers = [];
   if ((signals.failedCycles ?? 0) >= 2) triggers.push("two-failed-cycles");
   if ((signals.reviewRejections ?? 0) >= 2) triggers.push("two-review-rejections");
-  if ((signals.diffLines ?? 0) > 400) triggers.push("diff-over-400");
+  if (mustSplit) triggers.push("diff-over-400");
 
   if (triggers.length > 0) {
     const next = escalate(tier);
@@ -66,12 +83,14 @@ export function chooseTier(issue = {}, signals = {}) {
   return {
     tier,
     reviewTier: elevatedReview ? "T4" : (REVIEW_TIER[tier] ?? "T4"),
-    escalated: tier !== (issue.tier ?? CLASS_TIER[issue.class ?? "standard"] ?? "T1"),
+    escalated: tier !== baseTier,
+    mustSplit,
     reasons,
   };
 }
 
 export function formatRouterDecision(decision) {
   const reasons = decision.reasons.length > 0 ? decision.reasons.join(", ") : "base tier";
-  return `${decision.tier} (review ${decision.reviewTier}) — ${reasons}`;
+  const split = decision.mustSplit ? " — split required" : "";
+  return `${decision.tier} (review ${decision.reviewTier}) — ${reasons}${split}`;
 }
