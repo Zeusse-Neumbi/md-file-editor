@@ -47,7 +47,7 @@ function fakeMilestonesExec(existingTitles) {
     calls.push([command, ...args]);
     if (args[0] === "repo") return JSON.stringify({ nameWithOwner: "owner/repo" });
     if (args[0] === "api" && args[1] === "--paginate") {
-      return JSON.stringify(existingTitles.map((title) => ({ title })));
+      return JSON.stringify([existingTitles.map((title) => ({ title }))]);
     }
     return "";
   };

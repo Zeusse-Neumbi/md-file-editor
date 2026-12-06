@@ -58,10 +58,10 @@ export function repo({ exec = execFileSync } = {}) {
 export function listMilestones({ owner, name }, { exec = execFileSync } = {}) {
   const raw = exec(
     "gh",
-    ["api", "--paginate", `repos/${owner}/${name}/milestones?state=all&per_page=100`],
+    ["api", "--paginate", "--slurp", `repos/${owner}/${name}/milestones?state=all&per_page=100`],
     { encoding: "utf8" },
   );
-  return JSON.parse(raw);
+  return JSON.parse(raw).flat();
 }
 
 export function createMilestone({ owner, name }, milestone, { exec = execFileSync } = {}) {
