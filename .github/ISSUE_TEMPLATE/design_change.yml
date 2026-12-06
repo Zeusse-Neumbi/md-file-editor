@@ -1,0 +1,46 @@
+name: Design change
+description: Propose a change to the frozen design system; requires human approval
+title: "design-change: "
+labels: ["design-change", "needs-human"]
+body:
+  - type: textarea
+    id: pattern
+    attributes:
+      label: Pattern or token
+      description: Which part of DESIGN.md, tokens, or a component changes?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: The user problem the current design cannot solve.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: Tokens, component behavior, copy, and states.
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact
+      description: Screens affected, contrast/a11y risk, light/dark/narrow, migration.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Prototype or screenshots before and after.
+  - type: checkboxes
+    id: approval
+    attributes:
+      label: Approval
+      description: Human approval. Do not implement before this is checked.
+      options:
+        - label: Design change approved
+          required: true

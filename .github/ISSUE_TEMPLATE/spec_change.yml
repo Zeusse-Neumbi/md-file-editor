@@ -1,0 +1,41 @@
+name: Spec change
+description: Propose a change to behavior described in PRODUCT.md
+title: "spec-change: "
+labels: ["spec-change", "needs-human"]
+body:
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Behavior
+      description: Which product behavior changes?
+    validations:
+      required: true
+  - type: textarea
+    id: current
+    attributes:
+      label: Current
+      description: What PRODUCT.md says today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposed
+    attributes:
+      label: Proposed
+      description: The new behavior, states, copy, and failure handling.
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact
+      description: Features, tests, docs, data migration, and risk.
+    validations:
+      required: true
+  - type: checkboxes
+    id: approval
+    attributes:
+      label: Approval
+      description: Human approval. Do not implement before this is checked.
+      options:
+        - label: Spec change approved
+          required: true

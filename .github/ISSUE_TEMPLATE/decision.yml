@@ -1,0 +1,38 @@
+name: Decision
+description: A blocking question for the human or the epic architect
+title: "decision: "
+labels: ["needs-human", "blocked"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: The decision that cannot be inferred from the docs.
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: Options
+      description: Each option with consequences.
+    validations:
+      required: true
+  - type: textarea
+    id: recommendation
+    attributes:
+      label: Recommendation
+      description: The default if no answer arrives.
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact
+      description: Issues, contracts, or tests blocked by this decision.
+    validations:
+      required: true
+  - type: textarea
+    id: deadline
+    attributes:
+      label: Deadline
+      description: When the orchestrator will proceed with the recommendation.

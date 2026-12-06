@@ -1,0 +1,60 @@
+name: Epic
+description: A workstream with stories, an epic gate, and a release target
+title: "epic: "
+labels: ["type:epic"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: The outcome this epic delivers and why it matters.
+    validations:
+      required: true
+  - type: input
+    id: wave
+    attributes:
+      label: Wave / milestone
+      placeholder: M2
+    validations:
+      required: true
+  - type: textarea
+    id: stories
+    attributes:
+      label: Stories
+      description: Child story issues and their order.
+      placeholder: |
+        - [ ] 02.1 Document collection
+        - [ ] 02.2 Editor session
+    validations:
+      required: true
+  - type: textarea
+    id: exit
+    attributes:
+      label: Exit criteria
+      description: The end-to-end behavior that proves the epic is done.
+    validations:
+      required: true
+  - type: textarea
+    id: eat
+    attributes:
+      label: Epic acceptance tests (EAT)
+      description: One EAT per end-to-end flow. These map to tests.
+      placeholder: |
+        EAT-EP-02-1: three documents open, switch, undo, save all, relaunch, restore.
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies
+      description: Epics, contracts, or human decisions this epic needs.
+  - type: textarea
+    id: human
+    attributes:
+      label: Needs-human checklist
+      description: Platform, signing, visual, or screen-reader checks.
+  - type: textarea
+    id: out
+    attributes:
+      label: Out of scope
+      description: What this epic deliberately does not include.

@@ -1,0 +1,62 @@
+name: Story
+description: A coherent, testable slice inside an epic
+title: "story: "
+labels: ["type:story"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What the user or the system can do after this story.
+    validations:
+      required: true
+  - type: input
+    id: parent
+    attributes:
+      label: Parent epic
+      placeholder: EP-02
+    validations:
+      required: true
+  - type: textarea
+    id: leaves
+    attributes:
+      label: Leaves
+      description: Child leaf tasks. Each leaf is one PR of at most 400 lines.
+      placeholder: |
+        - [ ] 02.1.1 Types and selectors
+        - [ ] 02.1.2 Dual-write slice
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Integrated behavior that proves the story, including failure states.
+    validations:
+      required: true
+  - type: textarea
+    id: sat
+    attributes:
+      label: Story acceptance tests (SAT)
+      description: Integration tests that cross leaf boundaries.
+      placeholder: |
+        SAT-02.1: a background save does not mark the active document saved.
+    validations:
+      required: true
+  - type: input
+    id: tier
+    attributes:
+      label: Tier
+      placeholder: T3
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies
+      description: Leaves, stories, contracts, or decisions that must land first.
+  - type: textarea
+    id: out
+    attributes:
+      label: Out of scope
+      description: What is deliberately excluded from this story.

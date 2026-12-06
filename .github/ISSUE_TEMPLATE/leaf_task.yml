@@ -1,0 +1,94 @@
+name: Leaf task
+description: One PR-sized change with acceptance tests and evidence
+title: "task: "
+labels: ["type:task"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: One user-visible or contract-visible outcome.
+    validations:
+      required: true
+  - type: textarea
+    id: parent
+    attributes:
+      label: Parent and dependencies
+      description: Epic / story and blocked_by issue IDs.
+      placeholder: |
+        EP-02 / 02.1
+        blocked_by: 02.1.3
+    validations:
+      required: true
+  - type: textarea
+    id: contract
+    attributes:
+      label: Contract slice
+      description: Frozen types, commands, events, and errors this leaf may use.
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Files allowed
+      description: Exact paths. Anything else is out of scope.
+    validations:
+      required: true
+  - type: textarea
+    id: invariants
+    attributes:
+      label: Invariants
+      description: AGENTS.md and the relevant PRODUCT/UX/DESIGN/SECURITY/KEYBOARD sections.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Checklist of behavior, edge cases, and docs.
+      placeholder: |
+        - [ ] The behavior works.
+        - [ ] Failure state is covered.
+    validations:
+      required: true
+  - type: textarea
+    id: atids
+    attributes:
+      label: ATIDs and test map
+      description: One to three acceptance test IDs and the exact test names.
+      placeholder: |
+        AT-02.1.4-1: opening a file saves the current document first.
+          test: src/__tests__/store.test.ts > "AT-02.1.4-1: ..."
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Commands, output tail, diff size, screenshot, reviewer verdict.
+    validations:
+      required: true
+  - type: input
+    id: tier
+    attributes:
+      label: Tier and review
+      placeholder: Tier T1, reviewer T3
+    validations:
+      required: true
+  - type: textarea
+    id: size
+    attributes:
+      label: Size guard
+      description: Estimated changed lines and split instruction.
+      placeholder: |
+        Estimated changed lines: 250
+        If the implementation exceeds 350, split a sibling task.
+    validations:
+      required: true
+  - type: textarea
+    id: out
+    attributes:
+      label: Out of scope
+      description: Explicit exclusions.
+    validations:
+      required: true
