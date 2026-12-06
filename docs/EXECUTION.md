@@ -71,7 +71,7 @@ Labels:
 | --- | --- |
 | `type:epic` / `type:story` / `type:task` | Hierarchy |
 | `wave:0` … `wave:9` | Milestone |
-| `area:documents`, `area:workspace`, `area:markdown`, `area:editor`, `area:ui`, `area:ipc`, `area:release` | Ownership lane |
+| `area:documents`, `area:workspace`, `area:markdown`, `area:editor`, `area:ui`, `area:ipc`, `area:command`, `area:release` | Ownership lane |
 | `tier:T0` … `tier:T4` | Model tier required; T4 is review/authority only |
 | `size:s` / `size:m` / `size:l` | Estimated changed lines |
 | `risk:low` / `risk:medium` / `risk:high` | Review depth |
@@ -93,43 +93,33 @@ not need this conversation.
 ```md
 ## Goal
 One user-visible or contract-visible outcome.
-
 ## Parent and dependencies
 EP-xx / xx.y; blocked_by: xx.y.z.
-
 ## Contract slice
 Only the frozen types, commands, events, and errors this issue may use.
-
 ## Files allowed
 Exact paths. Anything else is out of scope.
-
 ## Invariants
 AGENTS.md plus the relevant PRODUCT/UX/DESIGN/SECURITY/KEYBOARD sections:
 filesystem access stays in Rust; Markdown is sanitized; semantic tokens only;
 encoding and line endings round-trip; keyboard defaults hold.
-
 ## Acceptance criteria
 - [ ] Behavior, including failure and empty states.
 - [ ] Accessibility and keyboard path for UI.
 - [ ] Docs updated.
-
 ## ATIDs and test map
 AT-xx.y.z-1: statement.
   test: src/__tests__/foo.test.ts > "AT-xx.y.z-1: ..."
-
 ## Evidence
 - command + output tail
 - diff: N lines
 - screenshot path (UI)
 - reviewer verdict
-
 ## Tier and review
 Tier: T0–T3. Reviewer: T3/T4.
-
 ## Size guard
 Estimated changed lines: N (plan ≤350; hard cap 400).
 351–400 needs a recorded size note in the issue; never merge above 400.
-
 ## Out of scope
 Explicit exclusions.
 ```
@@ -163,7 +153,7 @@ one without a `spec-change` issue.
 
 | Gate | Runs when | Required evidence |
 | --- | --- | --- |
-| G0 Ready | Before claim | Readiness linter passes; blockers closed; plan ≤350 |
+| G0 Ready | Before claim | Readiness linter passes; blockers closed; plan ≤350, or 351–400 with a size note |
 | G1 Red | Before implementation | The ATID test fails for the right reason |
 | G2 Green | Before review | Focused tests, typecheck, lint, size pass |
 | G3 Review | Before merge | Reviewer verdict `APPROVE`; no security or contract drift |
@@ -252,22 +242,20 @@ Escalation triggers:
 
 Maximum four workers and two reviewers:
 
-- 2 × T0/T1 workers
-- 1 × T2 complex worker
-- 1 × test/docs worker
-- 1 × T3 leaf/story reviewer
-- 1 × T4 security/epic reviewer
+- 2 × T0/T1, 1 × T2 complex, 1 × test/docs worker
+- 1 × T3 leaf/story reviewer, 1 × T4 security/epic reviewer
 
 Lanes:
 
 | Lane | Files | Concurrency |
 | --- | --- | --- |
-| Rust commands | `src-tauri/src/commands/**` | 2, except shared models |
+| Rust commands | `src-tauri/src/commands/**` | 1, including `commands/mod.rs` |
 | Renderer state | `src/stores/**`, `src/hooks/**` | 1 |
 | UI | `src/components/**`, `src/styles/**` | 2, primitives serialized |
-| Features | `src/features/{documents,workspace,search,markdown,settings}/**` | 1 each |
+| Features | `src/features/{documents,workspace,search,markdown,settings,command}/**` | 1 each |
 | Markdown | `src/lib/markdown.ts`, preview renderers | 1 |
-| IPC and contracts | `src/lib/ipc.ts`, `src-tauri/src/lib.rs`, `src-tauri/src/models.rs`, `src/types/contracts.ts` (after 00.3.1) | 1 |
+| IPC and contracts | `src/lib/ipc.ts`, `src-tauri/src/lib.rs`, `src-tauri/src/models.rs`, `src/types/contracts.ts` | 1 |
+| Config and capabilities | `package.json`, Cargo/Tauri config, `capabilities/**`, `AGENTS.md`, `.github/**`, `scripts/**` | 1 |
 | Docs and tests | `docs/**`, `test/**`, `src/__tests__/**` | parallel |
 
 Shared files are locks. The scheduler only picks leaves with disjoint locks. The
@@ -281,9 +269,8 @@ Every leaf and gate posts a structured comment:
 ```md
 ### Evidence
 - ATIDs: AT-02.1.4-1, AT-02.1.4-2
-- Commands:
-  - `npx vitest run src/__tests__/store.test.ts -t "AT-02.1.4"` → pass
-  - `npm run check:size` → 312 lines
+- Commands: `npx vitest run src/__tests__/store.test.ts -t "AT-02.1.4"` → pass;
+  `npm run check:size` → 312 lines
 - Diff: 312 changed lines (add 240 / delete 72)
 - Screenshot: `docs/design/screenshots/...` (UI only)
 - Reviewer: APPROVE, no findings
@@ -318,9 +305,9 @@ during development and blocking at the release gate. Typical items:
 ## 12. Commands
 
 These commands are delivered by M0 leaves 00.1.2, 00.1.3, 00.4.1–00.4.3, and
-00.5.1–00.5.6. A wave cannot enter G0 until the commands it needs exist. M0
-leaves that create a missing command are exempt from that command's gate until
-it lands; focused tests plus reviewer inspection apply.
+00.5.1–00.5.6. A wave cannot start until the commands it needs exist. All M0
+bootstrap leaves are exempt from commands not yet delivered; use `git diff
+--numstat` for size and reviewer inspection until `check:size` lands.
 
 ```bash
 npm run verify          # required full gate
