@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { execFileSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
 
 export const LABELS = [
   { name: "type:epic", color: "6f42c1", description: "Workstream epic" },
@@ -40,24 +41,44 @@ export const LABELS = [
   { name: "needs-human", color: "f9d0c4", description: "Human checklist item" },
   { name: "blocked", color: "000000", description: "Cannot proceed yet" },
   { name: "ready", color: "0e8a16", description: "Passed readiness; blockers closed" },
+  { name: "in-progress", color: "1d76db", description: "Claimed by a worker" },
 ];
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+function labelArgs(label) {
+  return ["--color", label.color, "--description", label.description];
+}
+
+export function listLabels({ exec = execFileSync } = {}) {
+  const raw = exec("gh", ["label", "list", "--limit", "1000", "--json", "name"], {
+    encoding: "utf8",
+  });
+  return new Set(JSON.parse(raw).map((label) => label.name));
+}
+
+export function seedLabels({ exec = execFileSync, dryRun = false, log = console.log } = {}) {
+  const existing = dryRun ? new Set() : listLabels({ exec });
+  let created = 0;
+  let updated = 0;
+
   for (const label of LABELS) {
-    execFileSync(
-      "gh",
-      [
-        "label",
-        "create",
-        label.name,
-        "--color",
-        label.color,
-        "--description",
-        label.description,
-        "--force",
-      ],
-      { stdio: "inherit" },
-    );
+    if (existing.has(label.name)) {
+      if (!dryRun)
+        exec("gh", ["label", "edit", label.name, ...labelArgs(label)], { stdio: "inherit" });
+      updated += 1;
+      continue;
+    }
+    if (dryRun) {
+      log(`dry-run: create ${label.name}`);
+      created += 1;
+      continue;
+    }
+    exec("gh", ["label", "create", label.name, ...labelArgs(label)], { stdio: "inherit" });
+    created += 1;
   }
-  console.log(`Seeded ${LABELS.length} labels.`);
+
+  log(`Seeded labels: ${created} created, ${updated} updated.`);
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  seedLabels({ dryRun: process.argv.includes("--dry-run") });
 }

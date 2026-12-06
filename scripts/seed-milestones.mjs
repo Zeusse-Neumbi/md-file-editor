@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { execFileSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
 
 export const MILESTONES = [
   {
@@ -45,8 +46,8 @@ export const MILESTONES = [
   },
 ];
 
-function repo() {
-  const raw = execFileSync("gh", ["repo", "view", "--json", "nameWithOwner"], {
+export function repo({ exec = execFileSync } = {}) {
+  const raw = exec("gh", ["repo", "view", "--json", "nameWithOwner"], {
     encoding: "utf8",
   });
   const { nameWithOwner } = JSON.parse(raw);
@@ -54,17 +55,17 @@ function repo() {
   return { owner, name };
 }
 
-export function listMilestones({ owner, name }) {
-  const raw = execFileSync(
+export function listMilestones({ owner, name }, { exec = execFileSync } = {}) {
+  const raw = exec(
     "gh",
-    ["api", `repos/${owner}/${name}/milestones?state=all&per_page=100`],
+    ["api", "--paginate", `repos/${owner}/${name}/milestones?state=all&per_page=100`],
     { encoding: "utf8" },
   );
   return JSON.parse(raw);
 }
 
-export function createMilestone({ owner, name }, milestone) {
-  return execFileSync(
+export function createMilestone({ owner, name }, milestone, { exec = execFileSync } = {}) {
+  return exec(
     "gh",
     [
       "api",
@@ -80,18 +81,31 @@ export function createMilestone({ owner, name }, milestone) {
   );
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const target = repo();
-  const existing = new Set(listMilestones(target).map((milestone) => milestone.title));
+export function seedMilestones({ exec = execFileSync, dryRun = false, log = console.log } = {}) {
+  const target = repo({ exec });
+  const existing = dryRun
+    ? new Set()
+    : new Set(listMilestones(target, { exec }).map((milestone) => milestone.title));
   let created = 0;
+
   for (const milestone of MILESTONES) {
     if (existing.has(milestone.title)) {
-      console.log(`exists: ${milestone.title}`);
+      log(`exists: ${milestone.title}`);
       continue;
     }
-    createMilestone(target, milestone);
+    if (dryRun) {
+      log(`dry-run: create ${milestone.title}`);
+      created += 1;
+      continue;
+    }
+    createMilestone(target, milestone, { exec });
     created += 1;
-    console.log(`created: ${milestone.title}`);
+    log(`created: ${milestone.title}`);
   }
-  console.log(`Seeded ${created} milestone(s); ${existing.size} already existed.`);
+
+  log(`Seeded ${created} milestone(s); ${existing.size} already existed.`);
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  seedMilestones({ dryRun: process.argv.includes("--dry-run") });
 }
