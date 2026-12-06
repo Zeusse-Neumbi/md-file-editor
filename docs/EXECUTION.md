@@ -23,7 +23,9 @@ in `FEATURES.md`.
 Design is frozen. A change to `DESIGN.md`, design tokens, or an established
 visual pattern needs a `design-change` issue and human notification before code.
 A behavior change needs a `spec-change` issue linked to `PRODUCT.md`. Updates
-that only record already-approved behavior are normal docs work.
+that only record already-approved behavior are normal docs work. The reviewer
+blocks a PR that touches these surfaces without the matching label; a CI path
+check lands with 00.5.3.
 
 ## 2. Issue hierarchy
 
@@ -37,14 +39,27 @@ Milestone (M0–M9)
 - A milestone is a wave with an exit gate and a release target.
 - An epic is one workstream and one GitHub epic issue.
 - A story is a coherent, testable slice and one GitHub sub-issue.
-- A leaf is the smallest shippable change and one PR. If it cannot fit in 400
-  changed lines, it is not a leaf.
+- A leaf is the smallest shippable change and one PR. Plan for ≤350 changed
+  lines; the hard cap is 400. Above 400 it is not a leaf.
 - A story with three or more leaves gets a dedicated `xx.y.99 — Story gate`
   leaf. Smaller stories fold the gate into the final leaf.
 
-GitHub issues are the source of truth for execution state. The seed manifest in
-`scripts/program/` exists only to create issues reproducibly; once created,
-issue bodies, labels, comments, and PRs are canonical.
+| Milestone | Theme | Release | Exit gate |
+| --- | --- | --- | --- |
+| M0 | Execution substrate | — | Contracts, harnesses, gates, pilot |
+| M1 | Contracts | v0.2 | Encoding, settings, commands, primitives |
+| M2 | Documents and tabs | v0.3 | Three docs, tabs, undo, save-all, restore |
+| M3 | Navigation | v0.3 | Palette, quick open, find, outline |
+| M4 | Workspace | v0.4 | Lazy tree, file ops, watcher, search |
+| M5 | Editor | v0.5 | Modes, focus, formatting, live styling |
+| M6 | Markdown | v0.5 | Parser migration, math, Mermaid, images |
+| M7 | Preview | v0.5 | Scroll sync, tasks, read mode |
+| M8 | Settings and export | v0.5 | Settings, typography, export, print |
+| M9 | OS and release | v1.0 | Menus, associations, updater, audit |
+
+GitHub issues are the source of truth for execution state. A seed manifest may
+exist only to create issues reproducibly; once created, issue bodies, labels,
+comments, and PRs are canonical.
 
 ## 3. Labels and Project fields
 
@@ -55,7 +70,7 @@ Labels:
 | `type:epic` / `type:story` / `type:task` | Hierarchy |
 | `wave:0` … `wave:9` | Milestone |
 | `area:documents`, `area:workspace`, `area:markdown`, `area:editor`, `area:ui`, `area:ipc`, `area:release` | Ownership lane |
-| `tier:T0` … `tier:T3` | Model tier required |
+| `tier:T0` … `tier:T4` | Model tier required; T4 is review/authority only |
 | `size:s` / `size:m` / `size:l` | Estimated changed lines |
 | `risk:low` / `risk:medium` / `risk:high` | Review depth |
 | `security-review` | Sanitizer, CSP, paths, watcher, file operations |
@@ -67,6 +82,8 @@ Labels:
 
 Project fields: `Status` (`Ready`, `Claimed`, `In progress`, `In review`,
 `Blocked`, `Done`), `Wave`, `Epic`, `Tier`, `Estimate`, `Gate`, `Blocked by`.
+Leaf workers are T0–T3; T4 is the orchestrator, epic architect, and security
+reviewer. A T2 leaf escalates to a T3 rescue implementer, then to a human.
 
 ## 4. Issue body contract
 
@@ -85,6 +102,11 @@ Only the frozen types, commands, events, and errors this issue may use.
 
 ## Files allowed
 Exact paths. Anything else is out of scope.
+
+## Invariants
+AGENTS.md plus the relevant PRODUCT/UX/DESIGN/SECURITY/KEYBOARD sections:
+filesystem access stays in Rust; Markdown is sanitized; semantic tokens only;
+encoding and line endings round-trip; keyboard defaults hold.
 
 ## Acceptance criteria
 - [ ] Behavior, including failure and empty states.
@@ -105,8 +127,8 @@ AT-xx.y.z-1: statement.
 Tier: T0–T3. Reviewer: T3/T4.
 
 ## Size guard
-Estimated changed lines: N (≤350).
-If the implementation exceeds 350, split a sibling task before opening the PR.
+Estimated changed lines: N (plan ≤350; hard cap 400).
+If the implementation exceeds 350, split a sibling task. Never merge above 400.
 
 ## Out of scope
 Explicit exclusions.
@@ -127,7 +149,9 @@ AT-02.1.4-2  Saving document A while editing B does not mark B saved.
 Rules:
 
 - The ATID is part of the test name: `it("AT-02.1.4-1: ...", ...)`.
-- `npm run check:atids` fails if an open task ATID has no test.
+- Stories use `describe("SAT-xx.y: ...")`; epics use
+  `describe("EAT-EP-xx: ...")`. G5/G6 fail when the matching tests are missing.
+- `npm run check:atids` checks all three prefixes and fails on missing coverage.
 - Stories add `SAT-xx.y` tests that prove cross-leaf integration.
 - Epics add `EAT-EP-xx` tests that prove the story set end to end.
 - The traceability chain is `ATID → SAT → EAT → release checklist`.
@@ -139,7 +163,7 @@ one without a `spec-change` issue.
 
 | Gate | Runs when | Required evidence |
 | --- | --- | --- |
-| G0 Ready | Before claim | Readiness linter passes; blockers closed; size ≤350 |
+| G0 Ready | Before claim | Readiness linter passes; blockers closed; plan ≤350 |
 | G1 Red | Before implementation | The ATID test fails for the right reason |
 | G2 Green | Before review | Focused tests, typecheck, lint, size pass |
 | G3 Review | Before merge | Reviewer verdict `APPROVE`; no security or contract drift |
@@ -151,8 +175,10 @@ one without a `spec-change` issue.
 ### Leaf pipeline
 
 1. Readiness linter passes and the issue is labelled `ready`.
-2. Claim the issue; create `feat/<id>-<slug>` from `origin/main`; optionally a
-   worktree.
+2. Claim atomically: assign the issue to the orchestrator, set Project
+   `Status: Claimed`, add `in-progress`; create `feat/<id>-<slug>` from
+   `origin/main`. A claim with no commit or comment for 60 minutes returns to
+   `Ready`; no two workers may hold the same issue.
 3. Load the context pack: issue body, contract slice, allowed files, two
    analogous examples, test commands. No full repository read.
 4. Add the failing ATID test. The test must fail for the stated reason.
@@ -182,8 +208,8 @@ additive changes.
 ### Epic gate
 
 All stories are closed. Run `npm run verify`, `npm run test:e2e`, a desktop MCP
-smoke flow, axe and keyboard checks, and the performance benchmark against the
-recorded baseline. A T4 reviewer signs off. Generate the `needs-human` checklist
+smoke flow via `npm run dev:agent` (debug build only), axe and keyboard checks,
+and the performance benchmark against the recorded baseline. A T4 reviewer signs off. Generate the `needs-human` checklist
 for the wave. The epic closes only when the gate is green.
 
 ### Program gate
@@ -237,9 +263,9 @@ Lanes:
 | --- | --- | --- |
 | Rust commands | `src-tauri/src/commands/**` | 2, except shared models |
 | Renderer state | `src/stores/**`, `src/hooks/**` | 1 |
-| UI | `src/components/**`, `src/styles/**` | 2, primitives serialized |
+| UI | `src/components/**`, `src/styles/**`, `src/features/**` UI | 2, primitives serialized |
 | Markdown | `src/lib/markdown.ts`, preview renderers | 1 |
-| IPC and contracts | `src/lib/ipc.ts`, `src-tauri/src/lib.rs`, `src-tauri/src/models.rs`, `src/types/contracts.ts` | 1 |
+| IPC and contracts | `src/lib/ipc.ts`, `src-tauri/src/lib.rs`, `src-tauri/src/models.rs`, `src/types/contracts.ts` (after 00.3.1) | 1 |
 | Docs and tests | `docs/**`, `test/**`, `src/__tests__/**` | parallel |
 
 Shared files are locks. The scheduler only picks leaves with disjoint locks. The
@@ -290,6 +316,10 @@ during development and blocking at the release gate. Typical items:
 
 ## 12. Commands
 
+These commands are delivered by M0 leaves 00.1.2, 00.1.3, 00.4.1–00.4.3, and
+00.5.1–00.5.6. A wave cannot enter G0 until the commands it needs exist. Until
+then, the reviewer runs the focused test directly.
+
 ```bash
 npm run verify          # required full gate
 npm run test:e2e        # renderer/user-flow changes
@@ -311,7 +341,7 @@ A leaf is done only when:
 - UI leaves pass `npm run test:e2e`, include a screenshot, and have a keyboard
   path, visible focus, and light/dark/narrow checks.
 - Security-sensitive leaves have a T4 security verdict.
-- The diff is ≤400 lines and the evidence comment is complete.
+- The diff is ≤400 lines (target ≤350) and the evidence comment is complete.
 - Docs touched by the change are updated.
 - The reviewer verdict is `APPROVE`.
 - The PR is merged and the issue is closed.
