@@ -35,6 +35,13 @@ body:
     validations:
       required: true
   - type: textarea
+    id: invariants
+    attributes:
+      label: Invariants
+      description: AGENTS.md and the relevant PRODUCT/UX/DESIGN/SECURITY/KEYBOARD sections.
+    validations:
+      required: true
+  - type: textarea
     id: acceptance
     attributes:
       label: Acceptance criteria

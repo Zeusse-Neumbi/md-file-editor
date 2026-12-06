@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
 
-const dir = join(process.cwd(), ".github", "ISSUE_TEMPLATE");
+const dir = join(dirname(fileURLToPath(import.meta.url)), "../../.github/ISSUE_TEMPLATE");
 
 const FORMS = [
   "epic.yml",
@@ -19,6 +20,7 @@ const LEAF_SECTIONS = [
   "Parent and dependencies",
   "Contract slice",
   "Files allowed",
+  "Invariants",
   "Acceptance criteria",
   "ATIDs and test map",
   "Evidence",
@@ -45,7 +47,8 @@ describe("issue forms", () => {
 
     for (const file of ["design_change.yml", "spec_change.yml"]) {
       const body = readFileSync(join(dir, file), "utf8");
-      assert.match(body, /approval/i, file);
+      assert.match(body, /type: checkboxes/, file);
+      assert.match(body, /required: true/, file);
       assert.match(body, /approved/i, file);
     }
   });

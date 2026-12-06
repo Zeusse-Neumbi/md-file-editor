@@ -36,10 +36,11 @@ body:
     attributes:
       label: Evidence
       description: Prototype or screenshots before and after.
-  - type: textarea
+  - type: checkboxes
     id: approval
     attributes:
       label: Approval
-      description: Human approval note. Do not implement before this is checked.
-      placeholder: |
-        - [ ] Design change approved
+      description: Human approval. Do not implement before this is checked.
+      options:
+        - label: Design change approved
+          required: true

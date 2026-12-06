@@ -1,7 +1,7 @@
 name: Decision
 description: A blocking question for the human or the epic architect
 title: "decision: "
-labels: ["needs-human"]
+labels: ["needs-human", "blocked"]
 body:
   - type: textarea
     id: question

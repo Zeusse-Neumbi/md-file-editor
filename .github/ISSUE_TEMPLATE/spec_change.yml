@@ -31,10 +31,11 @@ body:
       description: Features, tests, docs, data migration, and risk.
     validations:
       required: true
-  - type: textarea
+  - type: checkboxes
     id: approval
     attributes:
       label: Approval
-      description: Human approval note. Do not implement before this is checked.
-      placeholder: |
-        - [ ] Spec change approved
+      description: Human approval. Do not implement before this is checked.
+      options:
+        - label: Spec change approved
+          required: true
