@@ -89,6 +89,7 @@ affects the renderer or a user flow. CI runs both.
 | How do we meet WCAG 2.2 AA? | `docs/ACCESSIBILITY.md` |
 | What is the delivery order? | `docs/ROADMAP.md` |
 | How do the pieces fit together? | `docs/ARCHITECTURE.md` |
+| How is the delivery program executed? | `docs/EXECUTION.md` |
 | Why was this built this way? | `docs/DECISIONS.md`, `docs/adr/` |
 | How do I test or drive the UI? | `docs/TESTING.md` |
 | What are the security boundaries? | `docs/SECURITY_MODEL.md` |
@@ -139,6 +140,8 @@ Source layout:
 - `docs/ARCHITECTURE.md` and an ADR are updated when the IPC contract, document
   model, parser, watcher, or module boundaries change.
 - No raw hex colors, no emoji icons, no light-only preview, no `Cmd+B` sidebar.
+- No coding file exceeds 500 lines; `npm run check:file-size` passes and a
+  baselined file has not grown. Split issues #71–#73 remove the baseline.
 - No new warnings, no hand-edited lockfiles, no build output committed.
 - UI changes include a screenshot or a clear description of the verified flow.
 - Accessibility: keyboard-only path, visible focus, no color-only status, and
