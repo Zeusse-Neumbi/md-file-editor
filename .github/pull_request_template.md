@@ -6,12 +6,17 @@
 
 <!-- Commands or steps a reviewer can run. For UI changes, describe the flow and attach a screenshot. -->
 
+## Diff size
+
+<!-- Paste `npm run check:size` output. Hard cap: 400 changed lines. -->
+
 ## Agent notes
 
 <!-- If an agent produced this change: which checks ran, what was driven with Tauri MCP, and any known gaps. -->
 
 ## Checklist
 
+- [ ] `npm run check:size` is at or under 400 changed lines
 - [ ] `npm run verify` passes
 - [ ] New behavior has tests at the lowest appropriate layer
 - [ ] `docs/PRODUCT.md` updated if behavior changed
