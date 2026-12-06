@@ -57,6 +57,12 @@ let latestOpenRequest = 0;
 // A single timer for the toast, so an older toast cannot dismiss a newer one.
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
 
+/** Test-only: reset module-level save and open coordination. */
+export function __resetStoreInternals(): void {
+  saveQueue = Promise.resolve();
+  latestOpenRequest = 0;
+}
+
 function enqueueSave<T>(task: () => Promise<T>): Promise<T> {
   const result = saveQueue.then(task, task);
   saveQueue = result.then(
