@@ -27,7 +27,9 @@ function parseArgs(argv) {
     else if (arg === "--tests") options.testDirs.push(argv[++index]);
     else if (arg === "--help" || arg === "-h") options.help = true;
   }
-  if (options.testDirs.length === 0) options.testDirs = ["src/__tests__", "test/e2e"];
+  if (options.testDirs.length === 0) {
+    options.testDirs = ["src/__tests__", "test/e2e", "src-tauri/src"];
+  }
   return options;
 }
 
