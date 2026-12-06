@@ -1,7 +1,8 @@
 import { create } from "zustand";
 import * as ipc from "../lib/ipc";
+import type { SaveStatus } from "../types/contracts";
 
-export type SaveStatus = "saved" | "saving" | "unsaved" | "error";
+export type { SaveStatus };
 
 interface EditorStore {
   // File

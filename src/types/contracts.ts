@@ -8,6 +8,7 @@
 
 export type DocumentId = string;
 
+// Canonical definition. `useEditorStore` re-exports it during the M2 migration.
 export type SaveStatus = "saved" | "saving" | "unsaved" | "error";
 export type ViewMode = "write" | "split" | "read";
 export type LineEnding = "lf" | "crlf";
@@ -189,6 +190,7 @@ export const IPC_COMMANDS = {
   exportHtml: "export_html",
   detectPandoc: "detect_pandoc",
   exportWithPandoc: "export_with_pandoc",
+  openUpdateCheck: "open_update_check",
 } as const;
 
 export type IpcCommand = (typeof IPC_COMMANDS)[keyof typeof IPC_COMMANDS];
@@ -203,4 +205,41 @@ export function isViewMode(value: string): value is ViewMode {
 
 export function isLineEnding(value: string): value is LineEnding {
   return value === "lf" || value === "crlf";
+}
+
+export function isThemePreference(value: string): value is ThemePreference {
+  return value === "paper" || value === "graphite" || value === "system";
+}
+
+export function isTypographyPreset(value: string): value is TypographyPreset {
+  return value === "editorial" || value === "studio" || value === "mono";
+}
+
+export function isUpdateChannel(value: string): value is UpdateChannel {
+  return value === "stable" || value === "beta";
+}
+
+const COMMAND_CATEGORIES: CommandCategory[] = [
+  "file",
+  "edit",
+  "format",
+  "view",
+  "navigate",
+  "export",
+  "settings",
+];
+
+export function isCommandCategory(value: string): value is CommandCategory {
+  return COMMAND_CATEGORIES.includes(value as CommandCategory);
+}
+
+export type WorkspaceEventKind = WorkspaceEvent["type"];
+
+export function isWorkspaceEventKind(value: string): value is WorkspaceEventKind {
+  return (
+    value === "tree-changed" ||
+    value === "index-progress" ||
+    value === "file-changed" ||
+    value === "error"
+  );
 }
