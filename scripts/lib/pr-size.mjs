@@ -10,6 +10,8 @@ export const DEFAULT_EXCLUDED_PATTERNS = [
   "src-tauri/Cargo.lock",
   "docs/design/screenshots/",
   "test/e2e/screenshots/",
+  "src-tauri/icons/",
+  "public/",
   "dist/",
 ];
 
@@ -21,7 +23,9 @@ export function isExcluded(path, patterns = DEFAULT_EXCLUDED_PATTERNS) {
   const normalized = normalizePath(path);
   return patterns.some((pattern) => {
     const normalizedPattern = normalizePath(pattern);
-    return normalized === normalizedPattern || normalized.startsWith(normalizedPattern);
+    return normalizedPattern.endsWith("/")
+      ? normalized.startsWith(normalizedPattern)
+      : normalized === normalizedPattern;
   });
 }
 
@@ -52,12 +56,12 @@ export function computeSize(
   const binary = [];
 
   for (const change of changes) {
-    if (change.binary) {
-      binary.push(change.path);
-      continue;
-    }
     if (isExcluded(change.path, excludedPatterns)) {
       excluded.push(change.path);
+      continue;
+    }
+    if (change.binary) {
+      binary.push(change.path);
       continue;
     }
     files.push(change);
@@ -66,13 +70,17 @@ export function computeSize(
   const added = files.reduce((sum, file) => sum + file.added, 0);
   const deleted = files.reduce((sum, file) => sum + file.deleted, 0);
   const total = added + deleted;
+  const overLineLimit = total > limit;
+  const unexpectedBinary = binary.length > 0;
 
   return {
     limit,
     added,
     deleted,
     total,
-    overLimit: total > limit,
+    overLimit: overLineLimit || unexpectedBinary,
+    overLineLimit,
+    unexpectedBinary,
     files: files.sort((a, b) => b.added + b.deleted - (a.added + a.deleted)),
     excluded: excluded.sort(),
     binary: binary.sort(),
@@ -99,13 +107,15 @@ export function formatSizeReport(result) {
   }
 
   if (result.binary.length > 0) {
-    lines.push(`  binary: ${result.binary.length}`);
+    lines.push(`  unexpected binary: ${result.binary.join(", ")}`);
   }
 
-  if (result.overLimit) {
+  if (result.overLineLimit) {
     lines.push(
       `FAIL: over the ${result.limit}-line cap by ${result.total - result.limit}. Split the change.`,
     );
+  } else if (result.unexpectedBinary) {
+    lines.push("FAIL: binary files outside the excluded asset paths need review.");
   } else {
     lines.push(`OK: within the ${result.limit}-line cap.`);
   }

@@ -11,17 +11,20 @@ describe("pr-size", () => {
     ]);
   });
 
-  it("excludes lockfiles, screenshots, and build output", () => {
+  it("excludes lockfiles, screenshots, icons, and build output", () => {
     for (const path of [
       "package-lock.json",
       "src-tauri/Cargo.lock",
       "docs/design/screenshots/a.png",
       "test/e2e/screenshots/a.png",
+      "src-tauri/icons/icon.png",
+      "public/icon.png",
       "dist/index.html",
     ]) {
       assert.equal(isExcluded(path), true, path);
     }
     assert.equal(isExcluded("src/lib/ipc.ts"), false);
+    assert.equal(isExcluded("package-lock.json.bak"), false);
   });
 
   it("computes added plus deleted and flags the cap", () => {
@@ -42,6 +45,17 @@ describe("pr-size", () => {
     assert.equal(over.overLimit, true);
     assert.equal(atCap.overLimit, false);
     assert.match(formatSizeReport(over), /FAIL: over the 400-line cap by 1/);
+  });
+
+  it("fails an unexpected binary outside the asset exclusions", () => {
+    const unexpected = computeSize(parseNumstat("-\t-\tsrc/assets/icon.png"), { limit: 400 });
+    assert.equal(unexpected.unexpectedBinary, true);
+    assert.equal(unexpected.overLimit, true);
+    assert.match(formatSizeReport(unexpected), /binary files outside/);
+
+    const allowed = computeSize(parseNumstat("-\t-\tpublic/icon.png"), { limit: 400 });
+    assert.equal(allowed.unexpectedBinary, false);
+    assert.equal(allowed.overLimit, false);
   });
 
   it("sorts the largest files first", () => {
